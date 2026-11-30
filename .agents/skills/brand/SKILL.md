@@ -1,3 +1,8 @@
+---
+name: brand
+description: Use for any UI work to ensure adherence to brand guidelines, fonts, colors, surfaces, and tone.
+---
+
 # Brand
 
 ## Fonts
