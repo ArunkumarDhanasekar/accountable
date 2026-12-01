@@ -1,26 +1,34 @@
-This project will use the following high level technical stack:
+This project uses the following technical stack and architectural conventions:
 
-1. Node.js 26, the current LTS (24 or later works) / TypeScript for the frontend, using React and Vite, in `frontend/`
-2. Python 3.12 for the backend using uv, with FastAPI, in `backend/`, with `pyproject.toml` and `uv.lock` at the repo root
+1. **Frontend (`frontend/`, npm workspace):** Node.js 26, the current LTS (24 or later works), TypeScript, React, and Vite.
+   - **Routing & state:** `react-router-dom` and `@tanstack/react-query` (so mutations immediately keep Dashboard, Pipeline, tables, and timelines in sync).
+   - **UI & visualization libraries:** `@tanstack/react-table` for sortable/searchable tables, `recharts` for charts, `@dnd-kit/core`, `@dnd-kit/sortable`, and `@dnd-kit/utilities` for the drag-and-drop pipeline, and `lucide-react` for icons.
+   - **Offline-bundled fonts:** `@fontsource/instrument-sans`, `@fontsource/instrument-serif`, and `@fontsource/jetbrains-mono` so typography matches the brand guidelines with no internet connection required.
+2. **Backend (`backend/`, `pyproject.toml` and `uv.lock` at repo root):** Python 3.12 managed by `uv`, using FastAPI, Uvicorn, Pydantic v2, and SQLAlchemy Core.
+   - **Dev proxy:** Vite proxies `/api/*` requests to the local FastAPI server (`http://localhost:8000`).
 
-The frontend gets its data from the backend's JSON API. The backend keeps the data in a local SQLite database file, using SQLAlchemy Core with no raw SQL, and fills it with the sample data when the database is new.
+## Data & Persistence
 
-Prefer popular, well-supported libraries to custom code, such as for the data tables, the charts and the drag-and-drop pipeline. Don't hand-roll what a mature library does well.
+- The frontend gets its data from the backend's JSON API (`/api/*`).
+- The backend stores data in a local SQLite database file (`data/accountable.db` by default), configurable via the `ACCOUNTABLE_DB_PATH` environment variable, and fills it with realistic sample data automatically when the database is new.
+- All queries and schema definitions use **SQLAlchemy Core** with no raw SQL and no SQLite-specific SQL functions in business logic, keeping future migration to Supabase (for sign-in and the Postgres database) and deployment to Render clean.
+- SQLite enables `PRAGMA foreign_keys=ON` on connection setup, while cascade/unlink deletions and board position updates run inside explicit backend transactions.
+- Calendar dates (`close_date`, `follow_up_date`) are stored as date-only values (`YYYY-MM-DD`) without timezone shifts and evaluated against the user's local calendar date.
 
-For now it runs locally. Later, Supabase will provide sign-in and the database, and the app will be deployed to Render.
+## Commands
 
-Commands are npm scripts in a `package.json` at the repo root, with `frontend/` as an npm workspace, so they work the same on Mac, Linux and Windows:
+Commands are npm scripts in a `package.json` at the repo root, with `frontend/` (and `e2e/`) as npm workspaces. Multi-process orchestration uses cross-platform Node tooling (such as `concurrently`) and `uv run` with no POSIX-only shell syntax, so they work identically on Mac, Linux, and Windows:
 
-- `npm run dev` starts the backend and the frontend together
-- `npm test` runs all the tests and fails if any test fails
-- `npm run seed` resets the database to the sample data
+- `npm run dev` starts the FastAPI backend and the Vite frontend together
+- `npm test` runs all tests sequentially and fails if any suite fails
+- `npm run seed` resets the database to the sample data (`uv run python -m backend.seed --reset`)
 
 `docs/STATUS.md` says how to run the app. `README.md` is the course's own guide, so leave it as it is.
 
-Testing will cover:
+## Testing
 
-1. Unit tests for the frontend, using Vitest
-2. Unit tests for the backend, using pytest
-3. End-to-end tests of the whole app in a browser, in `e2e/`, using Playwright Test (`@playwright/test`) with the installed Google Chrome. They start the app themselves, so `npm test` needs nothing else running.
+1. Unit and component tests for the frontend, using Vitest (and React Testing Library)
+2. Unit and API integration tests for the backend, using `pytest`
+3. End-to-end tests of the whole app in a browser, in `e2e/`, using Playwright Test (`@playwright/test`) with the installed Google Chrome. They start the backend and frontend themselves, so `npm test` needs nothing else running.
 
-The tests use a database of their own, so running them never changes your data.
+All tests point `ACCOUNTABLE_DB_PATH` to an isolated temporary database of their own, so running them never changes user data.
