@@ -1,0 +1,20 @@
+{
+  "name": "accountable",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": [
+    "frontend",
+    "e2e"
+  ],
+  "scripts": {
+    "dev": "concurrently -k -n api,web -c cyan,green \"uv run uvicorn backend.main:app --port 8000\" \"npm --workspace=frontend run dev -- --port 5173\"",
+    "seed": "uv run python -m backend.seed --reset",
+    "test:backend": "uv run pytest",
+    "test:frontend": "npm --workspace=frontend run test",
+    "test:e2e": "npm --workspace=e2e run test",
+    "test": "npm run test:backend && npm run test:frontend && npm run test:e2e"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
+}
