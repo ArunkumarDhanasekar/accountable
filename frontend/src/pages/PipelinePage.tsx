@@ -36,26 +36,26 @@ import {
 
 function DealCardContent({ deal, isOverlay = false }: { deal: DealItem; isOverlay?: boolean }) {
   const late = isDealLate(deal.stage, deal.close_date);
+  const meta = STAGE_META[deal.stage];
+  const isClosed = deal.stage === 'Won' || deal.stage === 'Lost';
   return (
     <>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
-        {isOverlay ? (
-          <span style={{ fontWeight: 600, fontSize: 14, color: 'var(--ink)' }}>{deal.name}</span>
-        ) : (
-          <Link
-            to={`/deals/${deal.id}`}
-            className="table-link"
-            style={{ fontSize: 14, lineHeight: 1.3 }}
-          >
-            {deal.name}
-          </Link>
-        )}
-        {late ? <span className="badge badge-late">Late</span> : null}
-      </div>
+      {isOverlay ? (
+        <span style={{ fontWeight: 600, fontSize: 13, color: 'var(--ink)', lineHeight: 1.3 }}>
+          {deal.name}
+        </span>
+      ) : (
+        <Link
+          to={`/deals/${deal.id}`}
+          className="table-link"
+          style={{ fontSize: 13, lineHeight: 1.3 }}
+        >
+          {deal.name}
+        </Link>
+      )}
 
-      <div style={{ fontSize: 12.5, color: 'var(--ink-muted)' }}>
+      <div style={{ fontSize: 11.5, color: 'var(--ink-muted)', lineHeight: 1.3 }}>
         {deal.organization_name}
-        {deal.contact_name ? ` • ${deal.contact_name}` : ''}
       </div>
 
       <div
@@ -63,30 +63,59 @@ function DealCardContent({ deal, isOverlay = false }: { deal: DealItem; isOverla
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          marginTop: 4,
-          fontSize: 13,
+          marginTop: 2,
+          fontSize: 12.5,
         }}
       >
         <span className="font-mono-num" style={{ fontWeight: 700, color: 'var(--ink)' }}>
           {formatUsd(deal.value_usd)}
         </span>
-        <span className="font-mono-num" style={{ color: 'var(--ink-muted)', fontSize: 12 }}>
+        <span className="font-mono-num" style={{ color: 'var(--ink-muted)', fontSize: 11.5 }}>
           {deal.probability}%
         </span>
       </div>
 
-      {deal.close_date ? (
+      <div className="pipeline-prob-track" aria-hidden="true">
         <div
-          className="font-mono-num"
+          className="pipeline-prob-fill"
           style={{
-            fontSize: 11.5,
-            color: late ? 'var(--raspberry)' : 'var(--ink-muted)',
-            fontWeight: late ? 600 : 400,
+            width: `${Math.max(4, deal.probability)}%`,
+            background: meta.accent,
           }}
-        >
-          Close: {deal.close_date}
-        </div>
-      ) : null}
+        />
+      </div>
+
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 6,
+          marginTop: 2,
+          fontSize: 11,
+          color: 'var(--ink-muted)',
+        }}
+      >
+        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+          {isClosed ? 'Closed' : deal.contact_name || '—'}
+        </span>
+        {late ? (
+          <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexShrink: 0 }}>
+            {deal.close_date ? (
+              <span className="font-mono-num" style={{ color: 'var(--raspberry)', fontWeight: 600 }}>
+                {deal.close_date}
+              </span>
+            ) : null}
+            <span className="badge badge-late" style={{ padding: '2px 7px', fontSize: 10.5 }}>
+              Late
+            </span>
+          </div>
+        ) : deal.close_date ? (
+          <span className="font-mono-num" style={{ flexShrink: 0 }}>
+            {deal.close_date}
+          </span>
+        ) : null}
+      </div>
     </>
   );
 }
@@ -188,22 +217,33 @@ function PipelineColumn({
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            marginTop: 4,
+            marginTop: 3,
             fontSize: 11.5,
             color: 'var(--ink-muted)',
           }}
         >
-          <span>Exp: <strong className="font-mono-num">{formatUsd(expectedValue)}</strong></span>
-          <button
-            type="button"
-            className="btn-ghost btn-sm"
-            style={{ padding: '3px 7px', fontSize: 12 }}
-            onClick={() => onAddDeal(stage)}
-            aria-label={`Add deal to ${stage}`}
-          >
-            <Plus size={13} /> Add deal
-          </button>
+          <span>
+            Exp <strong className="font-mono-num">{formatUsd(expectedValue)}</strong>
+          </span>
         </div>
+
+        <button
+          type="button"
+          className="btn-ghost btn-sm"
+          style={{
+            width: '100%',
+            marginTop: 8,
+            padding: '5px 8px',
+            fontSize: 12,
+            justifyContent: 'center',
+            background: 'var(--bg-well)',
+            whiteSpace: 'nowrap',
+          }}
+          onClick={() => onAddDeal(stage)}
+          aria-label={`Add deal to ${stage}`}
+        >
+          <Plus size={13} /> Add deal
+        </button>
       </div>
 
       <SortableContext
@@ -252,12 +292,14 @@ export function PipelinePage() {
 
   const summary = useMemo(() => {
     const openDeals = deals.filter((d) => OPEN_STAGES.includes(d.stage));
+    const lateDealsCount = openDeals.filter((d) => isDealLate(d.stage, d.close_date)).length;
     return {
       open_pipeline_usd: openDeals.reduce((sum, d) => sum + d.value_usd, 0),
       expected_revenue_usd: Math.round(
         openDeals.reduce((sum, d) => sum + (d.value_usd * d.probability) / 100, 0),
       ),
       open_deals_count: openDeals.length,
+      late_deals_count: lateDealsCount,
     };
   }, [deals]);
 
@@ -366,46 +408,69 @@ export function PipelinePage() {
       <div className="page-header">
         <div>
           <h1 className="page-title">Pipeline</h1>
-          <p className="page-subtitle">Drag deals across stages or reorder within a column.</p>
+          <p className="page-subtitle">
+            Six fixed stages with probability indicators and late close alerts.
+          </p>
         </div>
 
-        <div className="panel pipeline-summary" style={{ padding: '12px 18px' }}>
-          <div>
-            <div style={{ fontSize: 11.5, fontWeight: 600, color: 'var(--ink-muted)' }}>
-              OPEN PIPELINE
-            </div>
-            <div
-              data-testid="pipeline-open-total"
-              className="font-mono-num"
-              style={{ fontSize: 18, fontWeight: 700 }}
-            >
-              {formatUsd(summary.open_pipeline_usd)}
-            </div>
+        <button
+          type="button"
+          className="btn btn-primary"
+          onClick={() => setAddStage('New')}
+        >
+          <Plus size={15} />
+          New deal
+        </button>
+      </div>
+
+      <div className="panel pipeline-summary-strip">
+        <div>
+          <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--ink-muted)', marginBottom: 4 }}>
+            Open pipeline
           </div>
-          <div>
-            <div style={{ fontSize: 11.5, fontWeight: 600, color: 'var(--ink-muted)' }}>
-              EXPECTED REVENUE
-            </div>
-            <div
-              data-testid="pipeline-expected-total"
-              className="font-mono-num"
-              style={{ fontSize: 18, fontWeight: 700, color: 'var(--sea-green-dark)' }}
-            >
-              {formatUsd(summary.expected_revenue_usd)}
-            </div>
+          <div
+            data-testid="pipeline-open-total"
+            className="font-mono-num"
+            style={{ fontSize: 20, fontWeight: 700 }}
+          >
+            {formatUsd(summary.open_pipeline_usd)}
           </div>
-          <div>
-            <div style={{ fontSize: 11.5, fontWeight: 600, color: 'var(--ink-muted)' }}>
-              OPEN DEALS
-            </div>
-            <div
-              data-testid="pipeline-open-count"
-              className="font-mono-num"
-              style={{ fontSize: 18, fontWeight: 700 }}
-            >
-              {summary.open_deals_count}
-            </div>
+        </div>
+        <div>
+          <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--ink-muted)', marginBottom: 4 }}>
+            Expected revenue
           </div>
+          <div
+            data-testid="pipeline-expected-total"
+            className="font-mono-num"
+            style={{ fontSize: 20, fontWeight: 700 }}
+          >
+            {formatUsd(summary.expected_revenue_usd)}
+          </div>
+        </div>
+        <div>
+          <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--ink-muted)', marginBottom: 4 }}>
+            Open deals
+          </div>
+          <div
+            data-testid="pipeline-open-count"
+            className="font-mono-num"
+            style={{ fontSize: 20, fontWeight: 700 }}
+          >
+            {summary.open_deals_count} deals
+          </div>
+        </div>
+        <div>
+          <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--ink-muted)', marginBottom: 6 }}>
+            Past expected close
+          </div>
+          {summary.late_deals_count > 0 ? (
+            <span className="badge badge-late font-mono-num">
+              {summary.late_deals_count} late deals
+            </span>
+          ) : (
+            <span className="badge badge-customer">All on schedule</span>
+          )}
         </div>
       </div>
 

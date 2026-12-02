@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { NavLink } from 'react-router-dom';
+import { NavLink, useLocation } from 'react-router-dom';
 import {
   Building2,
   Handshake,
@@ -17,6 +17,9 @@ const NAV_ITEMS = [
 ];
 
 export function AppShell({ children }: { children: ReactNode }) {
+  const { pathname } = useLocation();
+  const isPipeline = pathname.startsWith('/pipeline');
+
   return (
     <div className="app-shell">
       <aside className="sidebar" aria-label="Primary navigation">
@@ -26,6 +29,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </span>
           <span className="brand-name">Accountable</span>
         </NavLink>
+        <div className="brand-tagline">Daily sales ledger</div>
 
         <nav className="nav-list">
           {NAV_ITEMS.map(({ to, label, icon: Icon, end }) => (
@@ -40,6 +44,17 @@ export function AppShell({ children }: { children: ReactNode }) {
             </NavLink>
           ))}
         </nav>
+
+        <div className="sidebar-footer">
+          <div className="sidebar-footer-title">
+            {isPipeline ? 'Live totals' : 'Local workspace'}
+          </div>
+          <div className="sidebar-footer-text">
+            {isPipeline
+              ? 'Moving a deal updates its close probability and recalculates open pipeline instantly.'
+              : 'Changes save automatically to your local SQLite sales ledger.'}
+          </div>
+        </div>
       </aside>
 
       <main className="main-content">{children}</main>
