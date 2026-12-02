@@ -88,3 +88,23 @@ def test_activity_validation_422(client: TestClient) -> None:
         json={"type": "stage_change", "contact_id": 1, "description": "Spoofed"},
     )
     assert res_type.status_code == 422
+
+    # Value exceeding 64-bit SQLite integer returns 422 instead of 500
+    org_id = client.get("/api/organizations").json()[0]["id"]
+    res_huge = client.post(
+        "/api/deals",
+        json={
+            "name": "Huge Deal",
+            "organization_id": org_id,
+            "stage": "New",
+            "value_usd": 2**63,
+            "probability": 10,
+        },
+    )
+    assert res_huge.status_code == 422
+    assert "value_usd" in res_huge.json()["field_errors"]
+
+    # Invalid deals view returns structured field_errors
+    res_view = client.get("/api/deals?view=invalid")
+    assert res_view.status_code == 422
+    assert "view" in res_view.json()["field_errors"]

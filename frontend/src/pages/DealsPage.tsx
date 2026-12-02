@@ -34,8 +34,12 @@ export function DealsPage() {
   };
 
   const openDelete = async (deal: DealItem) => {
-    const impact = await api.getDealDeleteImpact(deal.id);
-    setDeleteTarget({ deal, impact });
+    try {
+      const impact = await api.getDealDeleteImpact(deal.id);
+      setDeleteTarget({ deal, impact });
+    } catch {
+      // ignore transient error
+    }
   };
 
   const handleDelete = async () => {

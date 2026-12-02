@@ -11,7 +11,7 @@ import { EmptyState } from '../components/EmptyState';
 import { OrganizationModal } from '../components/OrganizationModal';
 import { ContactStatusBadge, StageBadge } from '../components/StageBadge';
 import { TimelineList } from '../components/TimelineList';
-import { formatUsd, isDealLate } from '../lib/format';
+import { formatUsd, isDealLate, isValidHttpUrl } from '../lib/format';
 
 export function OrganizationDetailPage() {
   const { id } = useParams();
@@ -31,6 +31,9 @@ export function OrganizationDetailPage() {
     activities_count: number;
   } | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [activityToDelete, setActivityToDelete] = useState<ActivityItem | null>(null);
+  const [deletingActivity, setDeletingActivity] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   if (isLoading) {
     return <div className="panel">Loading organization...</div>;
@@ -50,8 +53,13 @@ export function OrganizationDetailPage() {
   }
 
   const openDeleteOrg = async () => {
-    const impact = await api.getOrganizationDeleteImpact(org.id);
-    setDeleteImpact(impact);
+    setActionError(null);
+    try {
+      const impact = await api.getOrganizationDeleteImpact(org.id);
+      setDeleteImpact(impact);
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Unable to load delete impact');
+    }
   };
 
   const confirmDeleteOrg = async () => {
@@ -65,9 +73,19 @@ export function OrganizationDetailPage() {
     }
   };
 
-  const handleDeleteActivity = async (activity: ActivityItem) => {
-    await api.deleteActivity(activity.id);
-    invalidate();
+  const confirmDeleteActivity = async () => {
+    if (!activityToDelete) return;
+    setDeletingActivity(true);
+    setActionError(null);
+    try {
+      await api.deleteActivity(activityToDelete.id);
+      invalidate();
+      setActivityToDelete(null);
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Unable to delete activity');
+    } finally {
+      setDeletingActivity(false);
+    }
   };
 
   return (
@@ -83,7 +101,7 @@ export function OrganizationDetailPage() {
           <h1 className="page-title">{org.name}</h1>
           <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginTop: 6, flexWrap: 'wrap', fontSize: 14, color: 'var(--ink-muted)' }}>
             {org.industry ? <span>{org.industry}</span> : null}
-            {org.website ? (
+            {org.website && isValidHttpUrl(org.website) ? (
               <a
                 href={org.website}
                 target="_blank"
@@ -93,6 +111,8 @@ export function OrganizationDetailPage() {
                 {org.website}
                 <ExternalLink size={13} />
               </a>
+            ) : org.website ? (
+              <span>{org.website}</span>
             ) : null}
           </div>
         </div>
@@ -106,6 +126,12 @@ export function OrganizationDetailPage() {
           </button>
         </div>
       </div>
+
+      {actionError ? (
+        <div className="panel" style={{ marginBottom: 14, color: 'var(--raspberry)' }}>
+          {actionError}
+        </div>
+      ) : null}
 
       {org.notes ? (
         <div className="panel" style={{ marginBottom: 18 }}>
@@ -145,6 +171,7 @@ export function OrganizationDetailPage() {
                       <th>Status</th>
                       <th>Job title</th>
                       <th>Email</th>
+                      <th>Phone</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -160,6 +187,7 @@ export function OrganizationDetailPage() {
                         </td>
                         <td>{c.job_title || '—'}</td>
                         <td>{c.email || '—'}</td>
+                        <td className="font-mono-num">{c.phone || '—'}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -194,6 +222,7 @@ export function OrganizationDetailPage() {
                       <th>Deal</th>
                       <th>Stage</th>
                       <th>Value</th>
+                      <th>Probability</th>
                       <th>Close date</th>
                     </tr>
                   </thead>
@@ -213,6 +242,7 @@ export function OrganizationDetailPage() {
                           <td className="font-mono-num" style={{ fontWeight: 600 }}>
                             {formatUsd(d.value_usd)}
                           </td>
+                          <td className="font-mono-num">{d.probability}%</td>
                           <td className="font-mono-num">
                             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                               {d.close_date || '—'}
@@ -250,7 +280,7 @@ export function OrganizationDetailPage() {
                 follow_up_done: act.follow_up_done,
               })
             }
-            onDelete={(act) => void handleDeleteActivity(act)}
+            onDelete={(act) => setActivityToDelete(act)}
           />
         </div>
       </div>
@@ -303,6 +333,16 @@ export function OrganizationDetailPage() {
         isPending={deleting}
         onCancel={() => setDeleteImpact(null)}
         onConfirm={() => void confirmDeleteOrg()}
+      />
+
+      <ConfirmDeleteModal
+        isOpen={Boolean(activityToDelete)}
+        title="Delete activity"
+        message="Delete this activity record? This action cannot be undone."
+        impactLines={activityToDelete ? [activityToDelete.description] : []}
+        isPending={deletingActivity}
+        onCancel={() => setActivityToDelete(null)}
+        onConfirm={() => void confirmDeleteActivity()}
       />
     </div>
   );

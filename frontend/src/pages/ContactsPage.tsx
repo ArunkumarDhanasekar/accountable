@@ -43,8 +43,12 @@ export function ContactsPage() {
   };
 
   const openDelete = async (contact: ContactItem) => {
-    const impact = await api.getContactDeleteImpact(contact.id);
-    setDeleteTarget({ contact, impact });
+    try {
+      const impact = await api.getContactDeleteImpact(contact.id);
+      setDeleteTarget({ contact, impact });
+    } catch {
+      // ignore transient error
+    }
   };
 
   const handleDelete = async () => {

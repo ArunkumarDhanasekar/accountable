@@ -114,7 +114,7 @@ export function ContactModal({
               </label>
               <select
                 id="contact-status"
-                className="field-select"
+                className={`field-select${errors.status ? ' is-invalid' : ''}`}
                 value={status}
                 onChange={(e) => setStatus(e.target.value as ContactStatus)}
               >
@@ -122,6 +122,7 @@ export function ContactModal({
                 <option value="qualified">Qualified</option>
                 <option value="customer">Customer</option>
               </select>
+              {errors.status ? <span className="field-error">{errors.status}</span> : null}
             </div>
 
             <div className="field-group">
@@ -130,7 +131,7 @@ export function ContactModal({
               </label>
               <select
                 id="contact-org"
-                className="field-select"
+                className={`field-select${errors.organization_id ? ' is-invalid' : ''}`}
                 value={organizationId}
                 onChange={(e) => setOrganizationId(e.target.value)}
               >
@@ -141,6 +142,9 @@ export function ContactModal({
                   </option>
                 ))}
               </select>
+              {errors.organization_id ? (
+                <span className="field-error">{errors.organization_id}</span>
+              ) : null}
             </div>
           </div>
 
@@ -166,11 +170,12 @@ export function ContactModal({
               </label>
               <input
                 id="contact-phone"
-                className="field-input"
+                className={`field-input${errors.phone ? ' is-invalid' : ''}`}
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 placeholder="+1 (555) 019-2834"
               />
+              {errors.phone ? <span className="field-error">{errors.phone}</span> : null}
             </div>
           </div>
 
@@ -180,11 +185,12 @@ export function ContactModal({
             </label>
             <input
               id="contact-title"
-              className="field-input"
+              className={`field-input${errors.job_title ? ' is-invalid' : ''}`}
               value={jobTitle}
               onChange={(e) => setJobTitle(e.target.value)}
               placeholder="VP of Operations"
             />
+            {errors.job_title ? <span className="field-error">{errors.job_title}</span> : null}
           </div>
 
           {errors.form ? <div className="field-error">{errors.form}</div> : null}

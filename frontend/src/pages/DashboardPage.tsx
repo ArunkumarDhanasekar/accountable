@@ -32,13 +32,29 @@ function activityTypeLabel(type: string) {
 }
 
 export function DashboardPage() {
-  const { data, isLoading } = useDashboard();
+  const { data, isLoading, error } = useDashboard();
   const toggleFollowUp = useToggleFollowUp();
   const [showActivityModal, setShowActivityModal] = useState(false);
   const [showDealModal, setShowDealModal] = useState(false);
+  const [markDoneFeedback, setMarkDoneFeedback] = useState<{
+    id: number;
+    description: string;
+  } | null>(null);
+  const [followUpError, setFollowUpError] = useState<string | null>(null);
 
-  if (isLoading || !data) {
+  if (isLoading) {
     return <div className="panel">Loading dashboard...</div>;
+  }
+
+  if (error || !data) {
+    return (
+      <div className="panel">
+        <EmptyState
+          title="Unable to load dashboard"
+          description={error instanceof Error ? error.message : 'Please check that the backend is running.'}
+        />
+      </div>
+    );
   }
 
   const { kpis, monthly_won_series, pipeline_funnel, follow_ups, recent_activities } = data;
@@ -219,9 +235,20 @@ export function DashboardPage() {
                       type="button"
                       className="btn-mark-done"
                       disabled={toggleFollowUp.isPending}
-                      onClick={() =>
-                        toggleFollowUp.mutate({ id: item.id, followUpDone: true })
-                      }
+                      onClick={() => {
+                        setFollowUpError(null);
+                        toggleFollowUp.mutate(
+                          { id: item.id, followUpDone: true },
+                          {
+                            onSuccess: () =>
+                              setMarkDoneFeedback({ id: item.id, description: item.description }),
+                            onError: (err) =>
+                              setFollowUpError(
+                                err instanceof Error ? err.message : 'Unable to mark follow-up done',
+                              ),
+                          },
+                        );
+                      }}
                     >
                       <Check size={13} />
                       Mark done
@@ -231,13 +258,51 @@ export function DashboardPage() {
               })}
             </div>
           )}
+          {markDoneFeedback ? (
+            <div
+              role="status"
+              style={{
+                marginTop: 12,
+                padding: '8px 12px',
+                borderRadius: 10,
+                background: 'var(--well)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 10,
+                fontSize: 12.5,
+                color: 'var(--ink)',
+              }}
+            >
+              <span>Marked done: {markDoneFeedback.description}</span>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                disabled={toggleFollowUp.isPending}
+                onClick={() => {
+                  const id = markDoneFeedback.id;
+                  toggleFollowUp.mutate(
+                    { id, followUpDone: false },
+                    { onSuccess: () => setMarkDoneFeedback(null) },
+                  );
+                }}
+              >
+                Undo
+              </button>
+            </div>
+          ) : null}
+          {followUpError ? (
+            <div className="field-error" style={{ marginTop: 8 }}>
+              {followUpError}
+            </div>
+          ) : null}
         </div>
 
         <div className="panel">
           <div className="panel-header">
             <h2 className="panel-title">Sales Pipeline Funnel</h2>
             <span style={{ fontSize: 12.5, color: 'var(--ink-muted)' }}>
-              Deals &amp; value by stage
+              Deals, total &amp; weighted value by stage
             </span>
           </div>
 
@@ -245,14 +310,13 @@ export function DashboardPage() {
             {pipeline_funnel.map((row) => {
               const meta = STAGE_META[row.stage];
               const widthPct = Math.max(8, Math.round((row.total_value_usd / maxFunnelValue) * 100));
-              const label =
-                row.stage === 'Won' ? `Won 12m (${row.deals_count})` : `${row.stage} (${row.deals_count})`;
+              const label = `${row.stage} (${row.deals_count})`;
               return (
                 <div
                   key={row.stage}
                   style={{
                     display: 'grid',
-                    gridTemplateColumns: '118px 1fr 82px',
+                    gridTemplateColumns: '148px 1fr 120px',
                     alignItems: 'center',
                     gap: 12,
                   }}
@@ -269,6 +333,9 @@ export function DashboardPage() {
                     />
                     <span style={{ fontWeight: 600, fontSize: 12.5, color: 'var(--ink)' }}>
                       {label}
+                    </span>
+                    <span className="font-mono-num" style={{ fontSize: 11, color: 'var(--ink-muted)' }}>
+                      {row.default_probability}%
                     </span>
                   </div>
 
@@ -291,11 +358,19 @@ export function DashboardPage() {
                     />
                   </div>
 
-                  <div
-                    className="font-mono-num"
-                    style={{ textAlign: 'right', fontSize: 12.5, fontWeight: 600, color: 'var(--ink)' }}
-                  >
-                    {formatUsd(row.total_value_usd)}
+                  <div style={{ textAlign: 'right' }}>
+                    <div
+                      className="font-mono-num"
+                      style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--ink)' }}
+                    >
+                      {formatUsd(row.total_value_usd)}
+                    </div>
+                    <div
+                      className="font-mono-num"
+                      style={{ fontSize: 11, color: 'var(--ink-muted)' }}
+                    >
+                      {formatUsd(row.expected_value_usd)} exp.
+                    </div>
                   </div>
                 </div>
               );
@@ -424,9 +499,13 @@ export function DashboardPage() {
                     gap: 10,
                   }}
                 >
-                  <div style={{ fontSize: 13.5, fontWeight: 600, color: 'var(--ink)' }}>
-                    {item.type !== 'stage_change' ? `${activityTypeLabel(item.type)}: ` : ''}
-                    {item.description}
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                    <span className={`badge badge-type-${item.type}`}>
+                      {activityTypeLabel(item.type)}
+                    </span>
+                    <span style={{ fontSize: 13.5, fontWeight: 600, color: 'var(--ink)' }}>
+                      {item.description}
+                    </span>
                   </div>
                   <span
                     className="font-mono-num"
@@ -452,6 +531,11 @@ export function DashboardPage() {
                   {item.contact_id && item.contact_name ? (
                     <Link to={`/contacts/${item.contact_id}`} className="table-link">
                       {item.contact_name}
+                    </Link>
+                  ) : null}
+                  {item.organization_id && item.organization_name ? (
+                    <Link to={`/organizations/${item.organization_id}`} className="table-link">
+                      {item.organization_name}
                     </Link>
                   ) : null}
                 </div>

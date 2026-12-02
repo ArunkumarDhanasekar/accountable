@@ -29,6 +29,7 @@ STAGE_DEFAULT_PROBABILITY: dict[DealStage, int] = {
 }
 
 OPEN_STAGES: tuple[DealStage, ...] = ("New", "Qualified", "Proposal", "Negotiation")
+MAX_SQLITE_INT = 2**63 - 1
 
 
 def _clean_optional_str(value: str | None, max_len: int | None = None) -> str | None:
@@ -160,6 +161,7 @@ class DealCreate(BaseModel):
     probability: int | None = None
     close_date: date | None = None
     today: date | None = None
+    target_position: int | None = Field(default=None, ge=0)
 
     @field_validator("name")
     @classmethod
@@ -169,7 +171,7 @@ class DealCreate(BaseModel):
     @field_validator("value_usd", mode="before")
     @classmethod
     def validate_value_usd(cls, v: object) -> int:
-        return _validate_whole_int(v, min_val=0)
+        return _validate_whole_int(v, min_val=0, max_val=MAX_SQLITE_INT)
 
     @field_validator("probability", mode="before")
     @classmethod
@@ -188,6 +190,7 @@ class DealUpdate(BaseModel):
     probability: int
     close_date: date | None = None
     today: date | None = None
+    target_position: int | None = Field(default=None, ge=0)
 
     @field_validator("name")
     @classmethod
@@ -197,7 +200,7 @@ class DealUpdate(BaseModel):
     @field_validator("value_usd", mode="before")
     @classmethod
     def validate_value_usd(cls, v: object) -> int:
-        return _validate_whole_int(v, min_val=0)
+        return _validate_whole_int(v, min_val=0, max_val=MAX_SQLITE_INT)
 
     @field_validator("probability", mode="before")
     @classmethod

@@ -28,6 +28,9 @@ export function ContactDetailPage() {
     activities_count: number;
   } | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [activityToDelete, setActivityToDelete] = useState<ActivityItem | null>(null);
+  const [deletingActivity, setDeletingActivity] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   if (isLoading) {
     return <div className="panel">Loading contact...</div>;
@@ -47,8 +50,13 @@ export function ContactDetailPage() {
   }
 
   const openDelete = async () => {
-    const impact = await api.getContactDeleteImpact(contact.id);
-    setDeleteImpact(impact);
+    setActionError(null);
+    try {
+      const impact = await api.getContactDeleteImpact(contact.id);
+      setDeleteImpact(impact);
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Unable to load delete impact');
+    }
   };
 
   const confirmDelete = async () => {
@@ -62,9 +70,19 @@ export function ContactDetailPage() {
     }
   };
 
-  const handleDeleteActivity = async (activity: ActivityItem) => {
-    await api.deleteActivity(activity.id);
-    invalidate();
+  const confirmDeleteActivity = async () => {
+    if (!activityToDelete) return;
+    setDeletingActivity(true);
+    setActionError(null);
+    try {
+      await api.deleteActivity(activityToDelete.id);
+      invalidate();
+      setActivityToDelete(null);
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Unable to delete activity');
+    } finally {
+      setDeletingActivity(false);
+    }
   };
 
   return (
@@ -194,7 +212,7 @@ export function ContactDetailPage() {
                 follow_up_done: act.follow_up_done,
               })
             }
-            onDelete={(act) => void handleDeleteActivity(act)}
+            onDelete={(act) => setActivityToDelete(act)}
             onAddActivity={() => setActivityModal({ type: 'note', contact_id: contact.id })}
           />
         </div>
@@ -239,6 +257,21 @@ export function ContactDetailPage() {
         onCancel={() => setDeleteImpact(null)}
         onConfirm={() => void confirmDelete()}
       />
+
+      <ConfirmDeleteModal
+        isOpen={Boolean(activityToDelete)}
+        title="Delete activity"
+        message="Delete this activity record? This action cannot be undone."
+        impactLines={activityToDelete ? [activityToDelete.description] : []}
+        isPending={deletingActivity}
+        onCancel={() => setActivityToDelete(null)}
+        onConfirm={() => void confirmDeleteActivity()}
+      />
+      {actionError ? (
+        <div className="panel" style={{ marginTop: 14, color: 'var(--raspberry)' }}>
+          {actionError}
+        </div>
+      ) : null}
     </div>
   );
 }

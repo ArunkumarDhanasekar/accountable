@@ -37,7 +37,6 @@ import {
 function DealCardContent({ deal, isOverlay = false }: { deal: DealItem; isOverlay?: boolean }) {
   const late = isDealLate(deal.stage, deal.close_date);
   const meta = STAGE_META[deal.stage];
-  const isClosed = deal.stage === 'Won' || deal.stage === 'Lost';
   return (
     <>
       {isOverlay ? (
@@ -97,7 +96,7 @@ function DealCardContent({ deal, isOverlay = false }: { deal: DealItem; isOverla
         }}
       >
         <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-          {isClosed ? 'Closed' : deal.contact_name || '—'}
+          {deal.contact_name || '—'}
         </span>
         {late ? (
           <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexShrink: 0 }}>
@@ -333,9 +332,19 @@ export function PipelinePage() {
       const overDeal = deals.find((d) => d.id === overDealId);
       if (!overDeal) return;
       targetStage = overDeal.stage;
-      const colDealsWithoutActive = grouped[targetStage].filter((d) => d.id !== dealId);
-      const overIndex = colDealsWithoutActive.findIndex((d) => d.id === overDealId);
-      targetIndex = overIndex >= 0 ? overIndex : colDealsWithoutActive.length;
+      if (draggedDeal.stage === targetStage) {
+        const oldCol = grouped[targetStage];
+        const oldIndex = oldCol.findIndex((d) => d.id === dealId);
+        const overIndexInOld = oldCol.findIndex((d) => d.id === overDealId);
+        targetIndex =
+          overIndexInOld >= 0
+            ? overIndexInOld
+            : Math.max(0, oldCol.length - (oldIndex >= 0 ? 1 : 0));
+      } else {
+        const colDealsWithoutActive = grouped[targetStage].filter((d) => d.id !== dealId);
+        const overIndex = colDealsWithoutActive.findIndex((d) => d.id === overDealId);
+        targetIndex = overIndex >= 0 ? overIndex : colDealsWithoutActive.length;
+      }
     } else {
       return;
     }

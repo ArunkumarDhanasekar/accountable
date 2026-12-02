@@ -172,7 +172,8 @@ test.describe('Accountable CRM End-to-End', () => {
     const actDialog = page.getByRole('dialog');
     await actDialog.getByLabel('Type *').selectOption('call');
     await actDialog.getByLabel('Description *').fill('E2E roll-up verification call');
-    const todayIso = new Date().toISOString().slice(0, 10);
+    const now = new Date();
+    const todayIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
     await actDialog.getByLabel('Follow-up date').fill(todayIso);
     await actDialog.getByRole('button', { name: 'Log activity' }).click();
 

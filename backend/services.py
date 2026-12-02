@@ -335,6 +335,11 @@ def delete_organization(conn: Connection, org_id: int) -> None:
     if deal_ids:
         conn.execute(delete(deals).where(deals.c.id.in_(deal_ids)))
     if contact_ids:
+        conn.execute(
+            update(deals)
+            .where(deals.c.contact_id.in_(contact_ids))
+            .values(contact_id=None, updated_at=_now())
+        )
         conn.execute(delete(contacts).where(contacts.c.id.in_(contact_ids)))
     conn.execute(delete(organizations).where(organizations.c.id == org_id))
 
@@ -536,8 +541,23 @@ def create_deal(conn: Connection, data: DealCreate) -> dict[str, Any]:
     today_val = data.today or date.today()
     probability = data.probability if data.probability is not None else STAGE_DEFAULT_PROBABILITY[data.stage]
     close_date = _apply_auto_close_date(data.stage, data.close_date, today_val)
-    board_position = _next_board_position(conn, data.stage)
     now = _now()
+
+    if data.target_position is not None:
+        existing_ids = [
+            r.id
+            for r in conn.execute(
+                select(deals.c.id)
+                .where(deals.c.stage == data.stage)
+                .order_by(deals.c.board_position.asc(), deals.c.id.asc())
+            )
+        ]
+        clamped_idx = max(0, min(data.target_position, len(existing_ids)))
+        board_position = float(clamped_idx + 1)
+    else:
+        existing_ids = []
+        clamped_idx = 0
+        board_position = _next_board_position(conn, data.stage)
 
     res = conn.execute(
         deals.insert().values(
@@ -553,7 +573,13 @@ def create_deal(conn: Connection, data: DealCreate) -> dict[str, Any]:
             updated_at=now,
         )
     )
-    row = _require_deal(conn, res.inserted_primary_key[0])
+    new_id = res.inserted_primary_key[0]
+    if data.target_position is not None and existing_ids:
+        ordered_ids = existing_ids[:clamped_idx] + [new_id] + existing_ids[clamped_idx:]
+        for idx, did in enumerate(ordered_ids):
+            conn.execute(update(deals).where(deals.c.id == did).values(board_position=float(idx + 1)))
+
+    row = _require_deal(conn, new_id)
     return _serialize_deal(row, org.name, contact_name)
 
 
@@ -725,6 +751,12 @@ def delete_deal(conn: Connection, deal_id: int) -> None:
 # ---------------------------------------------------------------------------
 
 
+def _normalize_occurred_at(dt: datetime) -> datetime:
+    if dt.tzinfo is not None:
+        dt = dt.astimezone().replace(tzinfo=None)
+    return dt.replace(microsecond=0)
+
+
 def create_activity(conn: Connection, data: ActivityCreate) -> dict[str, Any]:
     if data.contact_id is not None:
         if conn.execute(select(contacts.c.id).where(contacts.c.id == data.contact_id)).first() is None:
@@ -734,7 +766,7 @@ def create_activity(conn: Connection, data: ActivityCreate) -> dict[str, Any]:
             raise DomainValidationError("Selected deal does not exist", field="deal_id")
 
     now = _now()
-    occurred_at = (data.occurred_at or now).replace(microsecond=0)
+    occurred_at = _normalize_occurred_at(data.occurred_at or now)
     res = conn.execute(
         activities.insert().values(
             type=data.type,
@@ -765,7 +797,7 @@ def update_activity(conn: Connection, activity_id: int, data: ActivityUpdate) ->
             raise DomainValidationError("Selected deal does not exist", field="deal_id")
 
     now = _now()
-    occurred_at = (data.occurred_at or existing.occurred_at).replace(microsecond=0)
+    occurred_at = _normalize_occurred_at(data.occurred_at or existing.occurred_at)
     conn.execute(
         update(activities)
         .where(activities.c.id == activity_id)

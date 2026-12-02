@@ -106,11 +106,12 @@ export function OrganizationModal({
               </label>
               <input
                 id="org-industry"
-                className="field-input"
+                className={`field-input${errors.industry ? ' is-invalid' : ''}`}
                 value={industry}
                 onChange={(e) => setIndustry(e.target.value)}
                 placeholder="Manufacturing"
               />
+              {errors.industry ? <span className="field-error">{errors.industry}</span> : null}
             </div>
 
             <div className="field-group">
@@ -135,11 +136,12 @@ export function OrganizationModal({
             <textarea
               id="org-notes"
               rows={3}
-              className="field-textarea"
+              className={`field-textarea${errors.notes ? ' is-invalid' : ''}`}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="Account background, key initiatives..."
             />
+            {errors.notes ? <span className="field-error">{errors.notes}</span> : null}
           </div>
 
           {errors.form ? <div className="field-error">{errors.form}</div> : null}

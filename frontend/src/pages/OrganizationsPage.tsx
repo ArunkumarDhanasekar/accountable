@@ -7,7 +7,7 @@ import { useInvalidateCrm, useOrganizations } from '../api/hooks';
 import { ConfirmDeleteModal } from '../components/ConfirmDeleteModal';
 import { DataTable } from '../components/DataTable';
 import { OrganizationModal, type OrganizationModalInitial } from '../components/OrganizationModal';
-import { formatUsd } from '../lib/format';
+import { formatUsd, isValidHttpUrl } from '../lib/format';
 
 export function OrganizationsPage() {
   const { data: organizations = [], isLoading } = useOrganizations();
@@ -32,8 +32,12 @@ export function OrganizationsPage() {
   };
 
   const openDelete = async (org: OrganizationSummary) => {
-    const impact = await api.getOrganizationDeleteImpact(org.id);
-    setDeleteTarget({ org, impact });
+    try {
+      const impact = await api.getOrganizationDeleteImpact(org.id);
+      setDeleteTarget({ org, impact });
+    } catch {
+      // ignore transient error
+    }
   };
 
   const handleDelete = async () => {
@@ -68,7 +72,7 @@ export function OrganizationsPage() {
         accessorKey: 'website',
         header: 'Website',
         cell: ({ row }) =>
-          row.original.website ? (
+          row.original.website && isValidHttpUrl(row.original.website) ? (
             <a
               href={row.original.website}
               target="_blank"
@@ -78,6 +82,8 @@ export function OrganizationsPage() {
               {row.original.website.replace(/^https?:\/\//, '')}
               <ExternalLink size={12} />
             </a>
+          ) : row.original.website ? (
+            <span>{row.original.website}</span>
           ) : (
             '—'
           ),

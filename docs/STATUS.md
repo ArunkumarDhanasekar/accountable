@@ -11,7 +11,7 @@ The Accountable MVP Sales CRM is implemented and verified.
   - Brand-aligned light-mode UI (`Instrument Sans`, `Instrument Serif`, `JetBrains Mono` bundled via `@fontsource/*`, `#F0F4F5` canvas, `#FFFFFF` rounded panels, Midnight/Sea Green/Marigold/Coral/Cerulean/Raspberry palette).
   - Dashboard (`/`), Organizations (`/organizations`, `/organizations/:id`), Contacts (`/contacts`, `/contacts/:id`), Deals (`/deals`, `/deals/:id`), and drag-and-drop Pipeline (`/pipeline`) powered by `@tanstack/react-query`, `@tanstack/react-table`, `recharts`, and `@dnd-kit`.
 - **Tests (`backend/tests/`, `frontend/src/test/`, `e2e/tests/`):**
-  - 12 `pytest` backend unit & API integration tests.
+  - 13 `pytest` backend unit & API integration tests.
   - 10 `vitest` frontend helper & component tests.
   - Playwright Chrome E2E suite covering Dashboard, CRUD, persistence across reload, Pipeline drag-and-drop, Activity roll-ups, and zero console/page errors.
 
@@ -30,3 +30,22 @@ The Accountable MVP Sales CRM is implemented and verified.
    ```bash
    npm test
    ```
+
+## Review Findings (`mvp` vs `main`)
+
+All Important issues and Nits discovered during the `docs/REVIEW.md` review have been fixed and verified with `npm test`:
+
+- **Important:**
+  1. Intra-column downward drag-and-drop off-by-one in `PipelinePage.tsx`.
+  2. `delete_organization` `IntegrityError` (HTTP 500) when an external deal references a contact in the deleted organization.
+  3. Silent 422 validation error drops in `OrganizationModal`, `ContactModal`, `DealModal`, and `ActivityModal` for fields without inline error elements.
+  4. Activity deletion in detail pages executes without confirmation.
+  5. Unhandled query/mutation errors in `DashboardPage` (stuck loading state on error), `openDelete`/`openDeleteOrg` handlers, and `DealDetailPage` quick stage change.
+  6. Dashboard Sales Pipeline Funnel mislabels `Won` as `Won 12m` and omits `default_probability` and `expected_value_usd`.
+  7. Missing `spec.md` UI details: Dashboard `Mark done` confirmation/undo feedback, Dashboard Recent Activity type badges and Organization links, Organization Detail `Phone` (Contacts) and `Probability` (Deals) columns, and contact name on closed Pipeline cards.
+- **Nits:**
+  1. Timezone-aware `occurred_at` timestamps stripped `tzinfo` without local conversion.
+  2. `value_usd` lacked an upper bound for 64-bit SQLite integers.
+  3. `POST /api/deals` did not accept optional `target_position`.
+  4. `GET /api/deals` 422 error omitted `"field_errors"` key.
+  5. `e2e/tests/crm.spec.ts` used UTC date instead of local calendar date.

@@ -118,7 +118,7 @@ export function ActivityModal({
               </label>
               <select
                 id="act-type"
-                className="field-select"
+                className={`field-select${errors.type ? ' is-invalid' : ''}`}
                 value={type}
                 onChange={(e) => setType(e.target.value as UserActivityType)}
               >
@@ -126,6 +126,7 @@ export function ActivityModal({
                 <option value="call">Call</option>
                 <option value="email">Email</option>
               </select>
+              {errors.type ? <span className="field-error">{errors.type}</span> : null}
             </div>
 
             <div className="field-group">
@@ -135,10 +136,11 @@ export function ActivityModal({
               <input
                 id="act-occurred"
                 type="datetime-local"
-                className="field-input font-mono-num"
+                className={`field-input font-mono-num${errors.occurred_at ? ' is-invalid' : ''}`}
                 value={occurredAt}
                 onChange={(e) => setOccurredAt(e.target.value)}
               />
+              {errors.occurred_at ? <span className="field-error">{errors.occurred_at}</span> : null}
             </div>
           </div>
 
@@ -149,7 +151,7 @@ export function ActivityModal({
               </label>
               <select
                 id="act-contact"
-                className="field-select"
+                className={`field-select${errors.contact_id ? ' is-invalid' : ''}`}
                 value={contactId}
                 onChange={(e) => setContactId(e.target.value)}
               >
@@ -160,6 +162,7 @@ export function ActivityModal({
                   </option>
                 ))}
               </select>
+              {errors.contact_id ? <span className="field-error">{errors.contact_id}</span> : null}
             </div>
 
             <div className="field-group">
@@ -168,7 +171,7 @@ export function ActivityModal({
               </label>
               <select
                 id="act-deal"
-                className="field-select"
+                className={`field-select${errors.deal_id ? ' is-invalid' : ''}`}
                 value={dealId}
                 onChange={(e) => setDealId(e.target.value)}
               >
@@ -179,6 +182,7 @@ export function ActivityModal({
                   </option>
                 ))}
               </select>
+              {errors.deal_id ? <span className="field-error">{errors.deal_id}</span> : null}
             </div>
           </div>
           {errors.link ? <span className="field-error">{errors.link}</span> : null}
@@ -206,10 +210,13 @@ export function ActivityModal({
               <input
                 id="act-followup-date"
                 type="date"
-                className="field-input font-mono-num"
+                className={`field-input font-mono-num${errors.follow_up_date ? ' is-invalid' : ''}`}
                 value={followUpDate}
                 onChange={(e) => setFollowUpDate(e.target.value)}
               />
+              {errors.follow_up_date ? (
+                <span className="field-error">{errors.follow_up_date}</span>
+              ) : null}
             </div>
 
             <div className="field-group" style={{ justifyContent: 'flex-end' }}>

@@ -153,7 +153,7 @@ def create_app(db_path: str | None = None) -> FastAPI:
     @application.get("/api/deals")
     def get_deals(view: str = Query(default="table")) -> dict[str, Any]:
         if view not in ("table", "board"):
-            raise HTTPException(status_code=422, detail="view must be 'table' or 'board'")
+            raise services.DomainValidationError("view must be 'table' or 'board'", field="view")
         with engine.connect() as conn:
             return services.list_deals(conn, view=view)
 

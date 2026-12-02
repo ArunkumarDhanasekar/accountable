@@ -134,3 +134,32 @@ def test_dashboard_metrics_and_mark_done(client: TestClient) -> None:
 
     dash_after = client.get("/api/dashboard?today=2026-12-01").json()
     assert all(f["id"] != first_id for f in dash_after["follow_ups"])
+
+
+def test_delete_organization_unlinks_external_deals_and_target_position(client: TestClient) -> None:
+    org_a = client.post("/api/organizations", json={"name": "Org A"}).json()
+    org_b = client.post("/api/organizations", json={"name": "Org B"}).json()
+    contact_a = client.post(
+        "/api/contacts",
+        json={"name": "Contact A", "status": "lead", "organization_id": org_a["id"]},
+    ).json()
+    deal_b = client.post(
+        "/api/deals",
+        json={
+            "name": "Deal B",
+            "organization_id": org_b["id"],
+            "contact_id": contact_a["id"],
+            "stage": "New",
+            "value_usd": 5000,
+            "target_position": 0,
+        },
+    ).json()
+
+    board = client.get("/api/deals?view=board").json()["deals"]
+    new_stage_ids = [d["id"] for d in board if d["stage"] == "New"]
+    assert new_stage_ids[0] == deal_b["id"]
+
+    del_res = client.delete(f"/api/organizations/{org_a['id']}")
+    assert del_res.status_code == 200
+    deal_b_after = client.get(f"/api/deals/{deal_b['id']}").json()
+    assert deal_b_after["contact_id"] is None

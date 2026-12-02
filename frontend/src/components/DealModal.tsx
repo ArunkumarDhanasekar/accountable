@@ -167,7 +167,7 @@ export function DealModal({
               </label>
               <select
                 id="deal-contact"
-                className="field-select"
+                className={`field-select${errors.contact_id ? ' is-invalid' : ''}`}
                 value={contactId}
                 onChange={(e) => setContactId(e.target.value)}
               >
@@ -179,6 +179,7 @@ export function DealModal({
                   </option>
                 ))}
               </select>
+              {errors.contact_id ? <span className="field-error">{errors.contact_id}</span> : null}
             </div>
           </div>
 
@@ -189,7 +190,7 @@ export function DealModal({
               </label>
               <select
                 id="deal-stage"
-                className="field-select"
+                className={`field-select${errors.stage ? ' is-invalid' : ''}`}
                 value={stage}
                 onChange={(e) => handleStageChange(e.target.value as DealStage)}
               >
@@ -199,6 +200,7 @@ export function DealModal({
                   </option>
                 ))}
               </select>
+              {errors.stage ? <span className="field-error">{errors.stage}</span> : null}
             </div>
 
             <div className="field-group">
@@ -242,10 +244,11 @@ export function DealModal({
               <input
                 id="deal-close-date"
                 type="date"
-                className="field-input font-mono-num"
+                className={`field-input font-mono-num${errors.close_date ? ' is-invalid' : ''}`}
                 value={closeDate}
                 onChange={(e) => setCloseDate(e.target.value)}
               />
+              {errors.close_date ? <span className="field-error">{errors.close_date}</span> : null}
             </div>
           </div>
 
