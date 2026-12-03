@@ -1,0 +1,25 @@
+{
+  "block-env-edit": {
+    "PreToolUse": [
+      {
+        "matcher": "write_file|edit_file|run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 ./hooks/block_env_edit.py",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  },
+  "check-quick-on-stop": {
+    "Stop": [
+      {
+        "type": "command",
+        "command": "python3 ./hooks/stop_check.py",
+        "timeout": 120
+      }
+    ]
+  }
+}

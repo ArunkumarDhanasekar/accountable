@@ -41,6 +41,12 @@ The Accountable MVP Sales CRM is implemented and verified.
 - **Frontend:** Prettier, ESLint (`@eslint/js`, `typescript-eslint`, `eslint-plugin-react-hooks`, `eslint-plugin-jsx-a11y`, `complexity` <= 15), `tsc --noEmit`, and Vitest with `@vitest/coverage-v8` (>= 80% thresholds; 72 tests across 7 files).
 - **Backend:** `ruff format`, `ruff check` (including `C901` max complexity 15), `ty check`, and `pytest` with `pytest-cov` (`--cov-fail-under=80`).
 - **Repo:** `gitleaks detect --no-git --redact` with `.gitleaks.toml` allowing the git-ignored `.env`.
+- **Hooks:**
+  - `lefthook.yml`: `pre-commit` hook that formats staged frontend/backend files (`prettier`, `ruff format` with `stage_fixed: true`), runs lint (`eslint`, `ruff check`), typechecks (`tsc --noEmit`, `ty check`), and runs `gitleaks git --staged --redact`, skipping tests.
+  - `.agents/hooks.json`:
+    - `check-quick-on-stop` (`Stop` -> `.agents/hooks/stop_check.py`): runs `npm run check:quick` at the end of a turn and returns failures to the agent once (`continuationActive` guard prevents infinite loops).
+    - `block-env-edit` (`PreToolUse` -> `.agents/hooks/block_env_edit.py`): blocks `write_file`, `edit_file`, and shell writes targeting `.env`.
+- **CI:** `.github/workflows/ci.yml` runs on every `push` to any branch with a `check` job that installs `gitleaks` and scans the repo first, sets up Node 24 and latest `uv` (via `astral-sh/setup-uv@v10.4.2`), runs `npm run check` using the runner's pre-installed Google Chrome, and uploads `e2e/playwright-report/` on failure.
 
 ## Review Findings (`mvp` vs `main`)
 
