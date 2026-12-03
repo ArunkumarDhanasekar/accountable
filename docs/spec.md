@@ -1,56 +1,41 @@
-# Technical & Product Specification: Accountable MVP
+# Product & Technical Specification: Accountable
 
-This specification translates [docs/intent.md](intent.md), [docs/TECH_STACK.md](TECH_STACK.md), and the [brand guidelines](../.agents/skills/brand/SKILL.md) into concrete requirements and an implementation design for the Accountable MVP.
-
----
-
-## 1. Concerns & Open Risks
-
-Review and keep these constraints front-of-mind during implementation:
-
-1. **Offline Operation vs. Google Fonts CDN**
-   - `docs/intent.md` requires Accountable to work with no internet connection, while `brand/SKILL.md` specifies `Instrument Sans`, `Instrument Serif`, and `JetBrains Mono` "From Google Fonts".
-   - **Mitigation:** Install and bundle these fonts locally in `frontend/` (via `@fontsource/instrument-sans`, `@fontsource/instrument-serif`, and `@fontsource/jetbrains-mono` or vendored `.woff2` assets) with clean system fallbacks so offline startup renders identically.
-
-2. **Brand Palette (5 Accent Colors) vs. 6 Pipeline Stages & Light-Mode Text Contrast**
-   - `brand/SKILL.md` provides five accents (`Sea Green`, `Marigold`, `Coral`, `Cerulean`, `Raspberry`) and warns that Sea Green (`#06D6A0`) and Marigold (`#FFC145`) are too bright for small text on light surfaces. Pipeline has **6** stages (`New`, `Qualified`, `Proposal`, `Negotiation`, `Won`, `Lost`).
-   - **Mitigation:** Define accessible darkened foreground variants for text/badges on light backgrounds (e.g., `#048A67` for Sea Green, `#9A6B00` for Marigold), reserve `Raspberry` (`#EF476F`) for alerts/overdue indicators and `Lost`, and use a Midnight-derived neutral slate (`#5B7782` / `#E3ECEE`) as the sixth stage color for `New` so all stages remain distinct and pass WCAG AA contrast.
-
-3. **Local Calendar Date vs. UTC Midnight Boundary**
-   - Expected close dates (`close_date`), follow-up due dates (`follow_up_date`), and monthly won-deal buckets depend on "today" (late deals, overdue vs. next-7-days follow-ups, auto close-date on `Won`/`Lost`, and the 12-month dashboard window). Using UTC on the backend while the browser is in a non-UTC timezone can cause off-by-one-day bugs.
-   - **Mitigation:** Store `close_date` and `follow_up_date` as calendar dates (`YYYY-MM-DD`) without timezone offsets, and pass the browser's local date (`today=YYYY-MM-DD`) to dashboard/mutation endpoints (falling back to server local `date.today()` if omitted).
-
-4. **Activities Linked to Both a Contact and a Deal When Deleting a Contact**
-   - `docs/intent.md` states: *"Deleting a Contact keeps any linked Deals (clearing their main contact) and deletes the Contact's Activities."* An activity can be linked to both a Contact and a Deal.
-   - **Mitigation:** Follow the rule literally and deterministically: deleting a Contact deletes every activity where `contact_id = contact.id` (even if `deal_id` is also set), clears `deals.contact_id = NULL` on linked Deals, and surfaces the exact count of affected Deals and Activities in the confirmation dialog before proceeding. Activities linked *only* to the Deal (`contact_id IS NULL`) remain untouched.
-
-5. **Drag-and-Drop Reordering Persistence & E2E Reliability**
-   - Dragging a deal card within its own column or across columns must persist exact position across browser refreshes and be testable in Playwright.
-   - **Mitigation:** Store an explicit numeric `board_position` per deal and compute fractional/re-indexed positions per stage column on the backend in a transaction. Use `@dnd-kit/core` and `@dnd-kit/sortable` (pointer + keyboard accessible) rather than native HTML5 drag-and-drop so Playwright pointer interactions work deterministically.
-
-6. **Cross-Platform Scripts & Local Prerequisites**
-   - `npm run dev`, `npm test`, and `npm run seed` must run identically on macOS, Linux, and Windows (`cmd`/PowerShell). Shell-specific operators (`VAR=...`, `source`, `rm -rf`) break on Windows.
-   - **Mitigation:** Orchestrate multi-process commands (`npm run dev`, `npm test`) through cross-platform Node scripts or `concurrently`, invoke Python via `uv run`, and expect Node.js 24/26+, Python 3.12, `uv`, and Google Chrome (for Playwright E2E) on the host.
-
-7. **Future Supabase / Postgres Migration vs. SQLite MVP**
-   - The MVP runs on local SQLite, while a later phase migrates to Supabase (Postgres) and Render.
-   - **Mitigation:** Keep all database access in SQLAlchemy Core using standard portable column types and expressions (no raw SQL queries or SQLite-only SQL functions in business logic). Enable `PRAGMA foreign_keys=ON` at SQLite engine connection setup, and perform delete cascades in explicit backend transactions so behavior stays identical later.
+This specification is the authoritative description of **Accountable** as it stands today, covering its purpose, user-facing behavior, visual design system, data model, API contract, and testing setup. It works alongside [TECH_STACK.md](TECH_STACK.md) and the [brand guidelines](../.agents/skills/brand/SKILL.md).
 
 ---
 
-## 2. Product Overview & Scope
+## 1. Problem & Product Overview
 
-### 2.1 Target User & Environment
+### 1.1 Problem Statement
+A small business keeps track of its customers and sales in spreadsheets, inboxes, and people's heads. Nobody can see at a glance which companies we deal with, who our contacts are, what is in the sales pipeline, what happened last with a customer, or what needs doing next.
+
+### 1.2 What Accountable Is Today
+Accountable is a business management system: a sales CRM designed to grow into a full Business OS, including ERP. Today it is a complete, single-user sales CRM running locally on the user's own computer—a private, sharp, modern CRM that handles everyday sales essentials without spreadsheets or external cloud dependencies.
+
+### 1.3 Target User & Environment
 - **User:** One non-technical salesperson running Accountable daily on a personal laptop or desktop (macOS, Linux, or Windows).
-- **Runtime:** Local web application started with `npm run dev`. No internet connection required at runtime. Single-user, no login wall, light mode only, laptop/desktop viewports (`>= 1024px` primary, usable down to `768px`).
+- **Runtime:** Local web application started with `npm run dev` (requires Node.js 24/26+, Python 3.12, `uv`, and Google Chrome for E2E tests). No internet connection is required at runtime. Single-user, no login wall, light mode only, laptop/desktop viewports (`>= 1024px` primary, usable down to `768px`).
 - **Currency & Locale:** Whole US dollars (`$`, integer values, no cents). Plain business English.
+- **Persistence:** Every change is persisted immediately to a local SQLite database (`data/accountable.db` by default) and survives browser refreshes and app restarts. One command (`npm run seed`) resets the database to realistic sample data.
 
-### 2.2 Out of Scope (Non-Goals for MVP)
+### 1.4 Current Non-Goals (Out of Scope)
 - Authentication, multi-user accounts, permissions, or audit user attribution
 - Dark mode or mobile/phone-responsive layouts
 - AI features, email/calendar/phone integrations, webhooks
 - Multi-currency support or cents on deal values
 - Custom reports beyond the Dashboard, tags, custom fields, configurable pipeline stages, or CSV/data import & export
+
+---
+
+## 2. Architectural Design Decisions
+
+1. **Offline Fonts:** `Instrument Sans`, `Instrument Serif`, and `JetBrains Mono` are bundled locally in `frontend/` via `@fontsource/instrument-sans`, `@fontsource/instrument-serif`, and `@fontsource/jetbrains-mono` with clean system fallbacks so offline startup renders identically without Google Fonts CDN access.
+2. **Stage Color Mapping & Light-Mode Contrast:** The brand palette defines five accents (`Sea Green`, `Marigold`, `Coral`, `Cerulean`, `Raspberry`) while the pipeline has six stages (`New`, `Qualified`, `Proposal`, `Negotiation`, `Won`, `Lost`). Darkened foreground variants (`#048A67` for Sea Green, `#9A6B00` for Marigold) are used for small text/badges on light backgrounds to maintain WCAG AA contrast, `Raspberry` (`#EF476F`) is reserved for alerts/overdue indicators and `Lost`, and a Midnight-derived neutral slate (`#5B7782` / `#E3ECEE`) is used for `New`.
+3. **Local Calendar Dates vs. UTC:** Expected close dates (`close_date`), follow-up due dates (`follow_up_date`), and monthly won-deal buckets are evaluated against the user's local calendar date. `close_date` and `follow_up_date` are stored as calendar dates (`YYYY-MM-DD`) without timezone offsets, and the browser passes its local date (`today=YYYY-MM-DD`) to dashboard and mutation endpoints (falling back to server local `date.today()` if omitted).
+4. **Contact Deletion with Shared Activities:** Deleting a Contact keeps any linked Deals (clearing `deals.contact_id = NULL`) and deletes every activity where `activities.contact_id = contact.id` (even if `deal_id` is also set). Activities linked *only* to a Deal (`contact_id IS NULL`) remain untouched. Exact affected counts are shown in the confirmation dialog before deletion.
+5. **Drag-and-Drop Ordering Persistence:** Each deal stores a numeric `board_position`. Reordering within a column or across columns uses `@dnd-kit/core` and `@dnd-kit/sortable` on the frontend and transactional re-indexing on the backend so exact vertical card order persists across refreshes and works deterministically in Playwright.
+6. **Cross-Platform Tooling:** Multi-process commands (`npm run dev`, `npm test`) use cross-platform Node scripts (`concurrently`) and `uv run` with no POSIX-only shell syntax so they run identically on macOS, Linux, and Windows.
+7. **Database Portability:** All database access is written in SQLAlchemy Core using portable column types and expressions (no raw SQL queries or SQLite-only SQL functions in business logic) to keep a future migration to Supabase/Postgres clean. SQLite enables `PRAGMA foreign_keys=ON` on connection setup, and cascade/unlink deletions run in explicit backend transactions.
 
 ---
 
@@ -80,23 +65,23 @@ All UI work adheres strictly to `.agents/skills/brand/SKILL.md`.
 | Alert / Highlight Accent | `#EF476F` (Raspberry) | Overdue follow-ups, late open deals, destructive actions, `Lost` stage alert with `#FFFFFF` text |
 
 ### 3.3 Visual Rules & Tone
-- Avoid single-edge panel borders, single-line top borders, heavy drop shadows, and gradient fills.
+- No single-edge panel borders, single-line top borders, heavy drop shadows, or gradient fills.
 - Multi-series charts and side-by-side status indicators follow the brand sequence: **Sea Green -> Marigold -> Coral -> Cerulean -> Raspberry** (plus Midnight Slate `#5B7782` where a 6th distinct tone is needed).
 - Copy uses plain business English, short labels, no jargon, no exclamation marks, and always displays `$` on monetary amounts.
 - Validation errors appear inline beneath/beside the offending input with clear guidance. Empty lists and filtered zero-result views show friendly empty states with a direct quick-add (or clear-filter) action.
 
 ---
 
-## 4. Functional Requirements
+## 4. Functional Behavior
 
 ### 4.1 Application Shell & Navigation
-- Persistent left sidebar (or clean top bar) with brand mark ("Accountable") and 5 primary routes:
+- Persistent navigation (`AppShell`) with the **Accountable** brand mark and 5 primary routes:
   1. `/` — **Dashboard**
   2. `/organizations` — **Organizations** (detail: `/organizations/:id`)
   3. `/contacts` — **Contacts** (detail: `/contacts/:id`)
   4. `/deals` — **Deals** (detail: `/deals/:id`)
   5. `/pipeline` — **Pipeline**
-- Active route is clearly highlighted. Entity links anywhere in tables, pipeline cards, timelines, or dashboard panels navigate directly to the corresponding detail view.
+- The active route is clearly highlighted. Entity links in tables, pipeline cards, timelines, and dashboard panels navigate directly to the corresponding detail view.
 
 ---
 
@@ -105,28 +90,25 @@ Landing page giving an immediate snapshot of sales health and required next acti
 
 1. **Top KPI Summary Row (4 cards)**
    - **Open Pipeline Value:** Sum of `value_usd` across all deals where `stage NOT IN ('Won', 'Lost')`.
-   - **Expected Revenue:** Sum of `round(value_usd * probability / 100)` (exact float summed then rounded to whole USD for display) across all open deals (`stage NOT IN ('Won', 'Lost')`).
+   - **Expected Revenue:** Sum of `value_usd * probability / 100` (summed and rounded to whole USD for display) across all open deals (`stage NOT IN ('Won', 'Lost')`).
    - **Won Revenue (Last 12 Months):** Sum of `value_usd` for `Won` deals whose `close_date` falls within the trailing 12-month window (inclusive of current month + prior 11 months) and count of won deals in that window.
-   - **Open Deals:** Count of open deals, plus a Raspberry callout badge if any open deals are late (`close_date < today`).
+   - **Open Deals:** Count of open deals, plus a Raspberry callout badge when any open deals are late (`close_date < today`).
 
-2. **Visualizations (3 required charts: Line, Bar, Pipeline Funnel)**
-   - **Won Revenue by Month (Line Chart):** Trailing 12 calendar months (oldest on left -> current month on right, e.g., `Jan 26` ... `Dec 26`), showing monthly won revenue in USD (`Won` deals grouped by `close_date` month, `$0` for months with none). Series color: Sea Green (`#048A67`/`#06D6A0`) with clean point markers and hover tooltip.
-   - **Deals Won by Month (Bar Chart):** Same trailing 12 calendar months, showing integer count of deals marked `Won` per month. Series color: Cerulean (`#118AB2`) or Marigold (`#FFC145`) with Midnight labels.
-   - **Sales Pipeline Funnel (Pipeline Visual):** Visual funnel across the active progression stages (`New`, `Qualified`, `Proposal`, `Negotiation`, plus `Won` outcome bar/step). Each stage displays:
-     - Stage name and default probability
-     - Number of deals and total dollar value currently in that stage, plus weighted expected value (and/or cumulative value reaching at least that stage in tooltip/subtitle so "how much value reaches each stage" is transparent and mathematically exact).
-     - Color order adheres to brand guidelines (`#5B7782` Slate for New or Sea Green -> Marigold -> Coral -> Cerulean -> Raspberry sequence; specifically: `New` = Cerulean `#118AB2`, `Qualified` = Marigold `#FFC145`, `Proposal` = Coral `#F78C6B`, `Negotiation` = Sea Green `#06D6A0`, `Won` = Deep Sea Green `#048A67`, `Lost` = Raspberry `#EF476F` — or exact `Sea Green / Marigold / Coral / Cerulean / Raspberry` across the 5 funnel steps!). Using `New` (Slate), `Qualified` (Cerulean), `Proposal` (Marigold), `Negotiation` (Coral), `Won` (Sea Green), `Lost` (Raspberry) keeps `Won` positive green, `Lost` alert red, and open progression vivid and unmistakable.
+2. **Visualizations (3 charts: Line, Bar, Pipeline Funnel)**
+   - **Won Revenue by Month (Line Chart):** Trailing 12 calendar months (oldest on left -> current month on right), showing monthly won revenue in USD (`Won` deals grouped by `close_date` month, `$0` for months with none).
+   - **Deals Won by Month (Bar Chart):** Same trailing 12 calendar months, showing integer count of deals marked `Won` per month.
+   - **Sales Pipeline Funnel (Pipeline Visual):** Visual funnel across the progression stages (`New`, `Qualified`, `Proposal`, `Negotiation`, `Won`). Each stage displays its name, default probability, deal count, total dollar value, and expected value (`expected_value_usd`).
 
 3. **Follow-ups Queue (Overdue & Next 7 Days)**
    - Lists all activities where `follow_up_date IS NOT NULL` and `follow_up_done = false` and `follow_up_date <= today + 7 days`.
    - Ordered by `follow_up_date ASC` (oldest overdue at top), then `id ASC`.
-   - Items with `follow_up_date < today` display an **Overdue** badge (Raspberry). Items with `today <= follow_up_date <= today + 7 days` display **Due today** or **Due in N days** / date (Marigold/Cerulean).
-   - Each item shows: type (`Call` / `Email` / `Note`), description, due date, linked Contact and/or Deal (links), and a one-click **`Mark done`** button.
-   - Clicking **`Mark done`** immediately marks `follow_up_done = true` via the API, removes it from the dashboard queue, updates the activity on its record timelines, and shows a brief undo/confirmation toast or status update.
+   - Items with `follow_up_date < today` display an **Overdue** badge (Raspberry). Items with `today <= follow_up_date <= today + 7 days` display **Due today** or **Due in N days** / date.
+   - Each item shows type (`Call` / `Email` / `Note`), description, due date, linked Contact and/or Deal links, and a one-click **`Mark done`** button.
+   - Clicking **`Mark done`** marks `follow_up_done = true` via the API, removes it from the dashboard queue, updates the activity on its record timelines, and displays brief confirmation/undo feedback.
 
 4. **Recent Activity Feed**
    - Displays the latest 12 entries across all user-logged activities and automated stage-change entries (`occurred_at DESC, id DESC`).
-   - Each entry shows type badge/icon, description (e.g., `"Moved from Proposal to Negotiation"`), linked Deal/Contact/Organization context links, and relative/formatted timestamp.
+   - Each entry shows its type badge, description (e.g., `"Moved from Proposal to Negotiation"`), linked Deal/Contact/Organization links, and timestamp.
 
 ---
 
@@ -137,7 +119,7 @@ Landing page giving an immediate snapshot of sales health and required next acti
 | :--- | :--- | :--- |
 | `name` | String, required, trimmed non-empty (max 200 chars) | Company name |
 | `website` | String, optional | If provided, must be a valid `http://` or `https://` URL (e.g. `https://acme.com`) |
-| `industry` | String, optional (max 100 chars) | Plain text (with helpful suggestions/datalist or free input) |
+| `industry` | String, optional (max 100 chars) | Free text |
 | `notes` | Text, optional | Freeform company notes |
 
 - **Relationships:** Has many Contacts (`contacts.organization_id`) and many Deals (`deals.organization_id`).
@@ -163,7 +145,7 @@ Landing page giving an immediate snapshot of sales health and required next acti
 | `organization_id` | Integer FK -> `organizations.id`, required | Every deal belongs to an organization |
 | `contact_id` | Integer FK -> `contacts.id`, nullable | Optional main contact |
 | `stage` | Enum: `New` \| `Qualified` \| `Proposal` \| `Negotiation` \| `Won` \| `Lost`, required | Defaults to `New` (or target column when added from Pipeline) |
-| `value_usd` | Integer, required, `>= 0` | Whole US dollars only (reject decimals/negatives with inline validation) |
+| `value_usd` | Integer, required, `>= 0` | Whole US dollars only (rejects decimals/negatives and values exceeding 64-bit SQLite integer bounds) |
 | `probability` | Integer, required, `0` to `100` inclusive | Default by stage: `New: 10`, `Qualified: 25`, `Proposal: 50`, `Negotiation: 75`, `Won: 100`, `Lost: 0` |
 | `close_date` | Date (`YYYY-MM-DD`), optional | Expected close date (while open) or actual close date (when Won/Lost) |
 | `board_position` | Float/Number, managed by system | Ordering within its `stage` column on the Pipeline board |
@@ -171,14 +153,14 @@ Landing page giving an immediate snapshot of sales health and required next acti
 - **Business Rules:**
   1. **Stage Default Probability & Manual Override:**
      - Creating a Deal pre-fills `probability` with the selected stage's default unless manually edited.
-     - Whenever a Deal's `stage` changes (via Edit form or Pipeline drag-and-drop), `probability` updates to the **new stage's default probability**.
+     - Whenever a Deal's `stage` changes (via Edit form, Detail quick selector, or Pipeline drag-and-drop), `probability` updates to the **new stage's default probability**.
      - If a user edits `probability` manually *without* changing `stage`, the custom probability is saved and preserved until the next stage change.
   2. **Auto Close Date on Won / Lost:**
      - When a Deal moves into `Won` or `Lost` (on create or update/move), if `close_date` is null/unset OR `close_date > today`, the backend automatically sets `close_date = today`. If `close_date` is already `<= today`, it is preserved.
   3. **Late / Overdue Deal Indicator:**
-     - A Deal is flagged **Late / Overdue** whenever `stage NOT IN ('Won', 'Lost')` AND `close_date IS NOT NULL` AND `close_date < today`. Highlighted clearly in both the Deals table and on its Pipeline card (Raspberry indicator).
+     - A Deal is flagged **Late / Overdue** whenever `stage NOT IN ('Won', 'Lost')` AND `close_date IS NOT NULL` AND `close_date < today`. Highlighted in both the Deals table and on its Pipeline card (Raspberry indicator).
   4. **Automatic Stage-Change Timeline Entry:**
-     - Whenever a Deal's `stage` changes from `old_stage` to `new_stage`, the backend automatically inserts an Activity row with `type = 'stage_change'`, `deal_id = deal.id`, `contact_id = deal.contact_id` (or `NULL`—note: keeping `contact_id = deal.contact_id` or rolling up via `deal_id` ensures it appears on Deal, Contact, and Organization timelines without duplicating; rolling up via `deal_id` is cleaner so changing `deal.contact_id` later doesn't orphan old rollups), `description = "Moved from {old_stage} to {new_stage}"`, and `occurred_at = now`.
+     - Whenever a Deal's `stage` changes from `old_stage` to `new_stage`, the backend automatically inserts an Activity row with `type = 'stage_change'`, `deal_id = deal.id`, `description = "Moved from {old_stage} to {new_stage}"`, and `occurred_at = now`.
 - **Delete Behavior:** Confirmation dialog fetches and shows exact count (`N activities will be deleted`). Confirming deletes all Activities linked to the Deal and deletes the Deal.
 
 #### D. Activity
@@ -196,7 +178,7 @@ Landing page giving an immediate snapshot of sales health and required next acti
   - **Deal Timeline:** All activities where `activities.deal_id = deal.id`, ordered `occurred_at DESC, id DESC`.
   - **Contact Timeline:** All activities where `activities.contact_id = contact.id` **OR** `activities.deal_id IN (SELECT id FROM deals WHERE contact_id = contact.id)`, deduplicated by `activities.id`, ordered `occurred_at DESC, id DESC`.
   - **Organization Timeline:** All activities where `activities.contact_id IN (SELECT id FROM contacts WHERE organization_id = org.id)` **OR** `activities.deal_id IN (SELECT id FROM deals WHERE organization_id = org.id)`, deduplicated by `activities.id`, ordered `occurred_at DESC, id DESC`.
-- **Editing & Deleting Activities:** User-logged activities (`note`, `call`, `email`) can be edited (type, description, occurred_at, linked contact/deal, follow_up_date, follow_up_done) and deleted (with confirmation). `follow_up_done` can be toggled in one click from the Dashboard or any timeline. System `stage_change` entries are read-only in the UI (not user-editable).
+- **Editing & Deleting Activities:** User-logged activities (`note`, `call`, `email`) can be edited (type, description, occurred_at, linked contact/deal, follow_up_date, follow_up_done) and deleted (with confirmation). `follow_up_done` can be toggled in one click from the Dashboard or any timeline. System `stage_change` entries are read-only in the UI.
 
 ---
 
@@ -207,21 +189,21 @@ Landing page giving an immediate snapshot of sales health and required next acti
 - **Search & Sort:** Instant search across Name, Industry, Website; click any column header to sort asc/desc.
 - **Detail View (`/organizations/:id`):**
   - Header with Name, Industry, clickable Website, Notes, `Edit`, `Delete`.
-  - **Contacts** panel: list/table of linked contacts (with status badges, email, phone) + quick `+ Add contact` pre-populated with this Organization.
-  - **Deals** panel: list/table of linked deals (stage badge, value, probability, close date + late indicator) + quick `+ Add deal` pre-populated with this Organization.
+  - **Contacts** panel: table of linked contacts (Name, Status badge, Job Title, Email, Phone) + quick `+ Add contact` pre-populated with this Organization.
+  - **Deals** panel: table of linked deals (Name, Stage badge, Value, Probability, Close Date + late indicator) + quick `+ Add deal` pre-populated with this Organization.
   - **Rolled-up Activity Timeline:** Combined newest-first timeline showing direct contact activities and deal activities (with source chip showing which Contact/Deal it came from).
 
 #### Contacts (`/contacts` and `/contacts/:id`)
-- **Filter & Search:** Status filter tabs/pills (`All`, `Lead`, `Qualified`, `Customer`) + search box (Name, Email, Phone, Job Title, Organization name).
+- **Filter & Search:** Status filter tabs (`All`, `Lead`, `Qualified`, `Customer`) + search box (Name, Email, Phone, Job Title, Organization name).
 - **Table Columns:** Name (link to detail), Status badge, Organization (link or "Standalone"), Job Title, Email, Phone, Row Actions (`Edit`, `Delete`).
 - **Detail View (`/contacts/:id`):**
   - Header with Name, Status badge, Job Title, Email, Phone, Organization link (or "No organization"), `Edit`, `Delete`.
-  - **Deals** panel: linked deals where `contact_id = contact.id` + quick `+ Add deal` (if contact has an org, pre-fills org & main contact; otherwise lets user pick org).
-  - **Log Activity / Follow-up** inline/modal trigger (`+ Log activity`, pre-linked to this Contact and optionally selectable from their Deals).
+  - **Deals** panel: linked deals where `contact_id = contact.id` + quick `+ Add deal` (pre-fills org & main contact if contact has an org; otherwise lets user pick org).
+  - **Log Activity / Follow-up** trigger (`+ Log activity`, pre-linked to this Contact and optionally selectable from their Deals).
   - **Rolled-up Activity Timeline:** Newest-first timeline combining direct Contact activities and activities from their Deals, with edit/delete and one-click `Mark done` for follow-ups.
 
 #### Deals (`/deals` and `/deals/:id`)
-- **Search & Sort:** Search by Deal Name, Organization Name, Contact Name, Stage; sortable on every column. Optional quick stage filter or clear late-deal highlight.
+- **Search & Sort:** Search by Deal Name, Organization Name, Contact Name, Stage; sortable on every column.
 - **Table Columns:** Name (link to detail), Organization (link), Main Contact (link or `—`), Stage badge, Value (`$`), Probability (`%`), Expected/Actual Close Date (with Raspberry **Late** pill when open and `< today`), Row Actions (`Edit`, `Delete`).
 - **Detail View (`/deals/:id`):**
   - Header with Deal Name, Stage pill + quick stage selector (triggers same probability/auto-close-date/timeline logic as drag-and-drop), Value, Probability, Weighted Expected Value, Close Date (with late warning if overdue), Organization link, Main Contact link, `Edit`, `Delete`.
@@ -247,7 +229,7 @@ Landing page giving an immediate snapshot of sales health and required next acti
 - **Card Content:**
   - Deal name (clickable link to `/deals/:id`)
   - Organization name
-  - Main contact name (if set)
+  - Main contact name (if set, across both open and closed columns)
   - Value (`$XX,XXX`) and Probability (`XX%`) in `JetBrains Mono`
   - Close date (with prominent **Late** Raspberry badge if open and `close_date < today`)
 - **Drag-and-Drop Mechanics:**
@@ -283,7 +265,8 @@ accountable/
 │       ├── main.tsx
 │       ├── App.tsx           # Router & QueryClient provider
 │       ├── api/              # Typed API client & query hooks
-│       ├── components/       # Layout shell, modals, tables, charts, timelines
+│       ├── components/       # Layout shell, modals, tables, timelines
+│       ├── lib/              # Formatters, date utilities, validation, stage helpers
 │       ├── pages/            # Dashboard, Organizations, Contacts, Deals, Pipeline + Detail pages
 │       └── test/             # Vitest + React Testing Library specs
 └── e2e/
@@ -292,7 +275,7 @@ accountable/
 ```
 
 ### 5.2 Database Schema (SQLAlchemy Core, No Raw SQL)
-All tables defined via `sqlalchemy.Table` and `sqlalchemy.MetaData`. Database path defaults to `data/accountable.db` and is configurable via `ACCOUNTABLE_DB_PATH` environment variable (used by `pytest` and Playwright tests for isolation).
+All tables are defined via `sqlalchemy.Table` and `sqlalchemy.MetaData`. Database path defaults to `data/accountable.db` and is configurable via `ACCOUNTABLE_DB_PATH` (used by `pytest` and Playwright tests for isolation).
 
 - **`organizations`**:
   - `id`: `Integer`, PK, autoincrement
@@ -360,8 +343,8 @@ All tables defined via `sqlalchemy.Table` and `sqlalchemy.MetaData`. Database pa
   - `GET /api/deals` (deal list ordered for tables or `?view=board` ordered by stage & `board_position`, plus board totals)
   - `POST /api/deals` (accepts optional `target_position` or appends to end of stage)
   - `GET /api/deals/{id}` (deal + org/contact summaries + deal timeline)
-  - `PUT /api/deals/{id}` (handles stage changes, manual vs. default probability, auto close date, stage_change log)
-  - `POST /api/deals/{id}/move` (`{"stage": str, "target_index": int, "today": "YYYY-MM-DD"}` — moves across or within columns, persists dense/clean `board_position`, applies stage rules, returns updated board or deal)
+  - `PUT /api/deals/{id}` (handles stage changes, manual vs. default probability, auto close date, `stage_change` log)
+  - `POST /api/deals/{id}/move` (`{"stage": str, "target_index": int, "today": "YYYY-MM-DD"}` — moves across or within columns, persists `board_position`, applies stage rules, returns updated board or deal)
   - `GET /api/deals/{id}/delete-impact` -> `{"activities_count": int}`
   - `DELETE /api/deals/{id}`
 - **Activities:**
@@ -370,64 +353,43 @@ All tables defined via `sqlalchemy.Table` and `sqlalchemy.MetaData`. Database pa
   - `PATCH /api/activities/{id}/follow-up` (`{"follow_up_done": bool}`)
   - `DELETE /api/activities/{id}`
 
-Validation errors return HTTP `422` with structured field-level messages so the frontend maps errors straight onto inline form fields.
+Validation errors return HTTP `422` with structured `field_errors` so the frontend maps errors straight onto inline form fields.
 
-### 5.4 Recommended Frontend Libraries
-Per `docs/TECH_STACK.md` ("Prefer popular, well-supported libraries"):
+### 5.4 Frontend Libraries
+Per [TECH_STACK.md](TECH_STACK.md):
 - **Routing:** `react-router-dom`
 - **Server State & Immediate Sync:** `@tanstack/react-query` (mutations invalidate `['dashboard']`, `['deals']`, `['organizations']`, `['contacts']` so Dashboard, Pipeline, Tables, and Timelines update immediately)
-- **Tables:** `@tanstack/react-table` (sorting, filtering, accessible markup)
-- **Charts:** `recharts` (line chart, bar chart, and styled pipeline funnel chart/bars using exact brand colors)
-- **Pipeline Drag-and-Drop:** `@dnd-kit/core` + `@dnd-kit/sortable` + `@dnd-kit/utilities`
+- **Tables:** `@tanstack/react-table`
+- **Charts:** `recharts`
+- **Pipeline Drag-and-Drop:** `@dnd-kit/core`, `@dnd-kit/sortable`, `@dnd-kit/utilities`
 - **Icons:** `lucide-react`
 
 ---
 
-## 6. Sample Data Specification
+## 6. Sample Data
 
-Automatically seeded on first startup when the SQLite database file is new/empty, and reset cleanly via `npm run seed` (`uv run python -m backend.seed`):
-- **Organizations (6):** Diverse B2B industries (e.g., Manufacturing, Logistics, Healthcare, Renewable Energy, Software, Hospitality) with realistic websites, industries, and notes.
-- **Contacts (11):**
-  - Mix of `customer`, `qualified`, and `lead` statuses.
-  - At least 2 standalone `lead` contacts with `organization_id = NULL`.
-- **Deals (16):**
-  - Distributed across all 6 stages (`New`, `Qualified`, `Proposal`, `Negotiation`, `Won`, `Lost`).
-  - `Won` and `Lost` deals span multiple months over the trailing 6–12 months relative to the seed date so the Dashboard monthly revenue and deal-count charts show realistic multi-month trends.
-  - Open deals include future expected close dates (upcoming months) **and** at least 2–3 open deals with past expected close dates (`close_date < today`) so late-deal highlights are immediately visible.
-  - At least 1 open deal with a manually customized probability (e.g., `60%` in `Proposal`) to illustrate custom overrides alongside default stage probabilities.
-- **Activities (22+):**
-  - Mix of `note`, `call`, and `email` (plus initial `stage_change` history entries on mature deals).
-  - Linked across contacts only, deals only, and both contact + deal.
-  - Follow-ups spanning: 2–3 overdue (`follow_up_date < today`), 3–4 upcoming within 7 days (`today .. today + 7 days`), 1–2 further out (`> 7 days`), and several already marked done (`follow_up_done = true`).
+Automatically seeded on first startup when the SQLite database file is new/empty, and reset cleanly via `npm run seed` (`uv run python -m backend.seed --reset`):
+- **Organizations (6):** Diverse B2B industries with realistic websites, industries, and notes.
+- **Contacts (11):** Mix of `customer`, `qualified`, and `lead` statuses, including standalone `lead` contacts with `organization_id = NULL`.
+- **Deals (16):** Distributed across all 6 stages (`New`, `Qualified`, `Proposal`, `Negotiation`, `Won`, `Lost`), with `Won` and `Lost` deals spanning the trailing 6–12 months, open deals with future close dates and overdue close dates (`close_date < today`), and at least one open deal with a manually overridden probability.
+- **Activities (22+):** Mix of `note`, `call`, `email`, and `stage_change` entries across contacts only, deals only, and both contact + deal, with follow-ups spanning overdue, upcoming within 7 days, further out, and completed.
 
 ---
 
-## 7. Commands, Testing & Verification Plan
+## 7. Commands & Testing
 
-### 7.1 Root `package.json` Scripts (Cross-Platform)
-- **`npm run dev`**: Starts FastAPI (`uv run uvicorn backend.main:app --port 8000`) and Vite (`npm --workspace=frontend run dev -- --port 5173 --open` or prints `http://localhost:5173`) concurrently. Auto-creates/seeds `data/accountable.db` on first start.
+### 7.1 Root `package.json` Scripts
+- **`npm run dev`**: Starts FastAPI (`uv run uvicorn backend.main:app --port 8000`) and Vite (`npm --workspace=frontend run dev -- --port 5173`) concurrently. Auto-creates/seeds `data/accountable.db` on first start.
 - **`npm run seed`**: Runs `uv run python -m backend.seed --reset` to wipe and re-populate `data/accountable.db` with sample data.
 - **`npm test`**: Runs sequentially (failing fast if any suite fails):
   1. `uv run pytest` (backend unit & API integration tests using an isolated temporary SQLite DB)
   2. `npm --workspace=frontend run test` (Vitest unit/component tests)
-  3. `npm --workspace=e2e run test` (Playwright Test with installed Chrome; Playwright config launches isolated backend on a test port with a temporary SQLite DB and Vite preview/dev server)
+  3. `npm --workspace=e2e run test` (Playwright Test with installed Chrome, launching an isolated backend on a test port with a temporary SQLite DB and Vite dev/preview server)
 
-### 7.2 Automated Test Coverage Requirements
-- **Backend (`pytest`):**
-  - Schema creation & idempotent seed verification
-  - Validation rules (required fields, email/URL formats, negative/decimal dollar rejection, probability `0..100`, activity requires contact or deal)
-  - Stage change probability default vs. manual override preservation, auto close-date on `Won`/`Lost` (when unset or future, preserved when past), and `stage_change` activity logging
-  - Intra-column and cross-column `move` persistence
-  - Delete impact exact counts and cascade/unlink execution for Organizations, Contacts, and Deals
-  - Activity roll-ups on Organization & Contact timelines, newest-first sorting, and Dashboard KPI/chart/follow-up calculations
-- **Frontend (`Vitest`):**
-  - Validation helpers, currency/date formatters, empty states, delete confirmation count rendering, follow-up `Mark done` interaction, table search/sort rendering
-- **End-to-End (`e2e/` Playwright with Chrome):**
-  - Landing on `/` Dashboard with seeded sample charts, KPIs, overdue/upcoming follow-ups, and one-click `Mark done` updating Dashboard immediately
-  - Full Organization, Contact (including status filter & standalone lead), and Deal CRUD with inline validation, table search/sort, and cascade/unlink delete confirmations
-  - Pipeline drag-and-drop across columns (updating stage, probability, auto close date, timeline entry, and open totals) and within a column (persisting order across reload), plus column quick-add
-  - Logging an activity on a Deal and verifying roll-up onto Contact and Organization timelines newest-first
-  - Zero uncaught `pageerror` or `console.error` events across the full journey
+### 7.2 Automated Test Coverage
+- **Backend (`pytest`):** Schema creation & idempotent seed verification; validation rules; stage probability defaults vs. manual overrides, auto close-date on `Won`/`Lost`, and `stage_change` logging; intra-column and cross-column `move` persistence; delete-impact counts and cascade/unlink execution; timeline roll-ups and Dashboard KPI/chart/follow-up calculations.
+- **Frontend (`Vitest`):** Validation helpers, currency/date formatters, empty states, delete confirmation count rendering, follow-up `Mark done` interaction, table search/sort rendering.
+- **End-to-End (`e2e/` Playwright with Chrome):** Dashboard rendering and `Mark done`, full Organization/Contact/Deal CRUD with inline validation, table search/sort, cascade/unlink delete confirmations, Pipeline drag-and-drop (across columns and within a column persisting across reload) and column quick-add, Deal activity roll-ups onto Contact and Organization timelines, and zero uncaught `pageerror` or `console.error` events.
 
 ### 7.3 Real-Browser Verification Gate
-Before completion, every section and interactive flow in [docs/intent.md](intent.md) (Success Criteria 1–8) is exercised end-to-end in a real browser, visually inspected against the brand guidelines, and verified free of console errors.
+Before any change is considered done, affected sections and interactive flows are exercised end-to-end in a real browser against this specification, visually inspected against the brand guidelines, and verified free of console errors.
