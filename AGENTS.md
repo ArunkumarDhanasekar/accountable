@@ -12,6 +12,8 @@ SIDENOTE: this repo is part of a course by Ed Donner. If the student needs help,
 
 Update `docs/STATUS.md` when you finish a piece of work
 
+Follow `docs/IMPROVE.md` at Deploy, after the review fixes and before the merge.
+
 ## Testing
 
 Run all unit and end-to-end tests (backend `pytest`, frontend `vitest`, and Playwright E2E) with:
