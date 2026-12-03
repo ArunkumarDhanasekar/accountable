@@ -1,5 +1,6 @@
 import argparse
 from datetime import date, datetime, timedelta
+from typing import Any
 
 from sqlalchemy import Engine, delete, func, select
 
@@ -22,6 +23,11 @@ def _shift_month_date(base: date, months_delta: int, day: int) -> date:
     return date(year, month, clamped_day)
 
 
+def _inserted_id(res: Any) -> int:
+    assert res.inserted_primary_key is not None
+    return int(res.inserted_primary_key[0])
+
+
 def _is_db_empty(engine: Engine) -> bool:
     with engine.connect() as conn:
         for table in (organizations, contacts, deals, activities):
@@ -41,37 +47,55 @@ def _insert_sample_data(engine: Engine, today: date | None = None) -> None:
                 "name": "Northstar Manufacturing",
                 "website": "https://northstarmfg.example.com",
                 "industry": "Manufacturing",
-                "notes": "Mid-market precision components supplier expanding two plants in the Midwest.",
+                "notes": (
+                    "Mid-market precision components supplier expanding two plants"
+                    " in the Midwest."
+                ),
             },
             {
                 "name": "Harborline Logistics",
                 "website": "https://harborlinelogistics.example.com",
                 "industry": "Logistics",
-                "notes": "Regional cold-chain freight carrier modernizing dispatch and warehouse tracking.",
+                "notes": (
+                    "Regional cold-chain freight carrier modernizing dispatch and"
+                    " warehouse tracking."
+                ),
             },
             {
                 "name": "Clearview Health Partners",
                 "website": "https://clearviewhealth.example.com",
                 "industry": "Healthcare",
-                "notes": "Multi-clinic outpatient network evaluating unified patient billing and intake.",
+                "notes": (
+                    "Multi-clinic outpatient network evaluating unified patient"
+                    " billing and intake."
+                ),
             },
             {
                 "name": "Solstice Grid Systems",
                 "website": "https://solsticegrid.example.com",
                 "industry": "Renewable Energy",
-                "notes": "Commercial solar and battery microgrid developer with 14 active municipal sites.",
+                "notes": (
+                    "Commercial solar and battery microgrid developer with 14"
+                    " active municipal sites."
+                ),
             },
             {
                 "name": "Quarry Cloud Software",
                 "website": "https://quarrycloud.example.com",
                 "industry": "Software",
-                "notes": "B2B developer tooling company scaling enterprise security and compliance workflows.",
+                "notes": (
+                    "B2B developer tooling company scaling enterprise security and"
+                    " compliance workflows."
+                ),
             },
             {
                 "name": "Alder & Pine Hospitality",
                 "website": "https://alderpinehotels.example.com",
                 "industry": "Hospitality",
-                "notes": "Boutique hotel group with 9 properties upgrading procurement and guest ops.",
+                "notes": (
+                    "Boutique hotel group with 9 properties upgrading procurement"
+                    " and guest ops."
+                ),
             },
         ]
         org_ids: list[int] = []
@@ -79,7 +103,7 @@ def _insert_sample_data(engine: Engine, today: date | None = None) -> None:
             res = conn.execute(
                 organizations.insert().values(**row, created_at=now, updated_at=now)
             )
-            org_ids.append(int(res.inserted_primary_key[0]))
+            org_ids.append(_inserted_id(res))
 
         contact_rows = [
             {
@@ -177,11 +201,11 @@ def _insert_sample_data(engine: Engine, today: date | None = None) -> None:
             res = conn.execute(
                 contacts.insert().values(**row, created_at=now, updated_at=now)
             )
-            contact_ids.append(int(res.inserted_primary_key[0]))
+            contact_ids.append(_inserted_id(res))
 
         # 16 deals across all 6 stages
-        # Includes past-due open deals (late), future open deals, custom probability override,
-        # and Won/Lost deals spread over the last 10 months.
+        # Includes past-due open deals (late), future open deals, custom probability
+        # override, and Won/Lost deals spread over the last 10 months.
         deal_specs = [
             # New (2)
             {
@@ -356,16 +380,19 @@ def _insert_sample_data(engine: Engine, today: date | None = None) -> None:
             res = conn.execute(
                 deals.insert().values(**spec, created_at=now, updated_at=now)
             )
-            deal_ids.append(int(res.inserted_primary_key[0]))
+            deal_ids.append(_inserted_id(res))
 
-        # 24 activities: mix of note, call, email, stage_change; overdue, next-7-days, future, done
+        # 24 activities: mix of note, call, email, stage_change;
+        # overdue, next-7-days, future, and done
         activity_specs = [
             # Overdue follow-ups (3)
             {
                 "type": "call",
                 "contact_id": contact_ids[4],
                 "deal_id": deal_ids[2],
-                "description": "Confirm HIPAA security questionnaire sign-off with Dr. Kim.",
+                "description": (
+                    "Confirm HIPAA security questionnaire sign-off with Dr. Kim."
+                ),
                 "occurred_at": now - timedelta(days=7, hours=2),
                 "follow_up_date": ref_today - timedelta(days=3),
                 "follow_up_done": False,
@@ -374,7 +401,9 @@ def _insert_sample_data(engine: Engine, today: date | None = None) -> None:
                 "type": "email",
                 "contact_id": contact_ids[5],
                 "deal_id": deal_ids[6],
-                "description": "Sent revised Austin Microgrid SLA terms and hardware lead times.",
+                "description": (
+                    "Sent revised Austin Microgrid SLA terms and hardware lead times."
+                ),
                 "occurred_at": now - timedelta(days=6, hours=4),
                 "follow_up_date": ref_today - timedelta(days=2),
                 "follow_up_done": False,
@@ -383,7 +412,10 @@ def _insert_sample_data(engine: Engine, today: date | None = None) -> None:
                 "type": "call",
                 "contact_id": contact_ids[9],
                 "deal_id": None,
-                "description": "Introductory discovery call with Owen Gallagher on mid-market referrals.",
+                "description": (
+                    "Introductory discovery call with Owen Gallagher on"
+                    " mid-market referrals."
+                ),
                 "occurred_at": now - timedelta(days=5, hours=1),
                 "follow_up_date": ref_today - timedelta(days=1),
                 "follow_up_done": False,
@@ -402,7 +434,9 @@ def _insert_sample_data(engine: Engine, today: date | None = None) -> None:
                 "type": "call",
                 "contact_id": contact_ids[0],
                 "deal_id": deal_ids[5],
-                "description": "Review Plant 2 warehouse barcode scanner pricing with Elena.",
+                "description": (
+                    "Review Plant 2 warehouse barcode scanner pricing with Elena."
+                ),
                 "occurred_at": now - timedelta(days=1, hours=5),
                 "follow_up_date": ref_today + timedelta(days=2),
                 "follow_up_done": False,
@@ -411,7 +445,10 @@ def _insert_sample_data(engine: Engine, today: date | None = None) -> None:
                 "type": "note",
                 "contact_id": contact_ids[8],
                 "deal_id": deal_ids[9],
-                "description": "Finance committee meets Thursday to approve final procurement terms.",
+                "description": (
+                    "Finance committee meets Thursday to approve final"
+                    " procurement terms."
+                ),
                 "occurred_at": now - timedelta(hours=18),
                 "follow_up_date": ref_today + timedelta(days=4),
                 "follow_up_done": False,
@@ -439,7 +476,9 @@ def _insert_sample_data(engine: Engine, today: date | None = None) -> None:
                 "type": "email",
                 "contact_id": contact_ids[10],
                 "deal_id": None,
-                "description": "Check back with Sora Takahashi after Q2 planning cycle.",
+                "description": (
+                    "Check back with Sora Takahashi after Q2 planning cycle."
+                ),
                 "occurred_at": now - timedelta(days=4),
                 "follow_up_date": ref_today + timedelta(days=21),
                 "follow_up_done": False,
@@ -467,7 +506,9 @@ def _insert_sample_data(engine: Engine, today: date | None = None) -> None:
                 "type": "note",
                 "contact_id": contact_ids[1],
                 "deal_id": deal_ids[4],
-                "description": "Plant controller confirmed Q3 capital budget allocation.",
+                "description": (
+                    "Plant controller confirmed Q3 capital budget allocation."
+                ),
                 "occurred_at": now - timedelta(days=10),
                 "follow_up_date": ref_today - timedelta(days=8),
                 "follow_up_done": True,
@@ -486,7 +527,9 @@ def _insert_sample_data(engine: Engine, today: date | None = None) -> None:
                 "type": "note",
                 "contact_id": contact_ids[6],
                 "deal_id": deal_ids[7],
-                "description": "Engineering team prefers SAML 2.0 with Okta integration.",
+                "description": (
+                    "Engineering team prefers SAML 2.0 with Okta integration."
+                ),
                 "occurred_at": now - timedelta(days=2, hours=10),
                 "follow_up_date": None,
                 "follow_up_done": False,
@@ -495,7 +538,9 @@ def _insert_sample_data(engine: Engine, today: date | None = None) -> None:
                 "type": "email",
                 "contact_id": None,
                 "deal_id": deal_ids[5],
-                "description": "Sent ROI calculator spreadsheet for Plant 2 automation.",
+                "description": (
+                    "Sent ROI calculator spreadsheet for Plant 2 automation."
+                ),
                 "occurred_at": now - timedelta(days=3, hours=6),
                 "follow_up_date": None,
                 "follow_up_done": False,
@@ -504,7 +549,9 @@ def _insert_sample_data(engine: Engine, today: date | None = None) -> None:
                 "type": "call",
                 "contact_id": contact_ids[5],
                 "deal_id": deal_ids[11],
-                "description": "Quarterly business review — high adoption across field crews.",
+                "description": (
+                    "Quarterly business review — high adoption across field crews."
+                ),
                 "occurred_at": now - timedelta(days=12),
                 "follow_up_date": None,
                 "follow_up_done": False,
@@ -513,7 +560,9 @@ def _insert_sample_data(engine: Engine, today: date | None = None) -> None:
                 "type": "note",
                 "contact_id": contact_ids[8],
                 "deal_id": deal_ids[13],
-                "description": "Invoice #1042 paid in full; customer ready for expansion phase.",
+                "description": (
+                    "Invoice #1042 paid in full; customer ready for expansion phase."
+                ),
                 "occurred_at": now - timedelta(days=14),
                 "follow_up_date": None,
                 "follow_up_done": False,
@@ -522,7 +571,9 @@ def _insert_sample_data(engine: Engine, today: date | None = None) -> None:
                 "type": "email",
                 "contact_id": contact_ids[4],
                 "deal_id": deal_ids[14],
-                "description": "Received polite decline; budget deferred to next fiscal year.",
+                "description": (
+                    "Received polite decline; budget deferred to next fiscal year."
+                ),
                 "occurred_at": now - timedelta(days=35),
                 "follow_up_date": None,
                 "follow_up_done": False,
@@ -622,7 +673,11 @@ def main() -> None:
         print("Database reset and seeded with sample data.")
     else:
         seeded = seed_if_empty(engine)
-        print("Seeded sample data." if seeded else "Database already contains data; skipping.")
+        print(
+            "Seeded sample data."
+            if seeded
+            else "Database already contains data; skipping."
+        )
 
 
 if __name__ == "__main__":

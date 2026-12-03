@@ -52,7 +52,9 @@ def _clean_required_str(value: str, max_len: int | None = None) -> str:
     return trimmed
 
 
-def _validate_whole_int(value: object, min_val: int = 0, max_val: int | None = None) -> int:
+def _validate_whole_int(
+    value: object, min_val: int = 0, max_val: int | None = None
+) -> int:
     if isinstance(value, bool):
         raise ValueError("Must be a whole number")
     if isinstance(value, float):
@@ -93,7 +95,11 @@ class OrganizationCreate(BaseModel):
         if cleaned is None:
             return None
         parsed = urlparse(cleaned)
-        if parsed.scheme not in ("http", "https") or not parsed.netloc or "." not in parsed.netloc:
+        if (
+            parsed.scheme not in ("http", "https")
+            or not parsed.netloc
+            or "." not in parsed.netloc
+        ):
             raise ValueError("Enter a valid URL starting with http:// or https://")
         return cleaned
 

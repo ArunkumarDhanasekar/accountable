@@ -1,7 +1,7 @@
-import { useState, type FormEvent } from 'react';
-import { X } from 'lucide-react';
-import { api, extractFieldErrors } from '../api/client';
-import { useContacts, useInvalidateCrm, useOrganizations } from '../api/hooks';
+import { useState, type FormEvent } from "react";
+import { X } from "lucide-react";
+import { api, extractFieldErrors } from "../api/client";
+import { useContacts, useInvalidateCrm, useOrganizations } from "../api/hooks";
 import {
   DEAL_STAGES,
   getLocalToday,
@@ -9,7 +9,7 @@ import {
   validateProbabilityInput,
   validateWholeDollarsInput,
   type DealStage,
-} from '../lib/format';
+} from "../lib/format";
 
 export interface DealModalInitial {
   id?: number;
@@ -20,6 +20,84 @@ export interface DealModalInitial {
   value_usd?: number;
   probability?: number;
   close_date?: string | null;
+}
+
+interface DealFormState {
+  name: string;
+  organizationId: string;
+  contactId: string;
+  stage: DealStage;
+  valueUsd: string;
+  probability: string;
+  closeDate: string;
+}
+
+function buildInitialDealForm(
+  initial?: DealModalInitial | null,
+): DealFormState {
+  const initialStage: DealStage = initial?.stage ?? "New";
+  return {
+    name: initial?.name ?? "",
+    organizationId: initial?.organization_id
+      ? String(initial.organization_id)
+      : "",
+    contactId: initial?.contact_id ? String(initial.contact_id) : "",
+    stage: initialStage,
+    valueUsd: initial?.value_usd !== undefined ? String(initial.value_usd) : "",
+    probability:
+      initial?.probability !== undefined
+        ? String(initial.probability)
+        : String(STAGE_META[initialStage].probability),
+    closeDate: initial?.close_date ?? "",
+  };
+}
+
+function validateDealForm(form: DealFormState): Record<string, string> {
+  const nextErrors: Record<string, string> = {};
+  if (!form.name.trim()) nextErrors.name = "Deal name is required";
+  if (!form.organizationId) {
+    nextErrors.organization_id = "Organization is required";
+  }
+  const valErr = validateWholeDollarsInput(form.valueUsd);
+  if (valErr) nextErrors.value_usd = valErr;
+  const probErr = validateProbabilityInput(form.probability);
+  if (probErr) nextErrors.probability = probErr;
+  return nextErrors;
+}
+
+function buildDealPayload(form: DealFormState) {
+  return {
+    name: form.name.trim(),
+    organization_id: Number(form.organizationId),
+    contact_id: form.contactId ? Number(form.contactId) : null,
+    stage: form.stage,
+    value_usd: Number(form.valueUsd.trim()),
+    probability: Number(form.probability.trim()),
+    close_date: form.closeDate.trim() || null,
+    today: getLocalToday(),
+  };
+}
+
+function mapSubmitError(
+  err: unknown,
+  fallback: string,
+): Record<string, string> {
+  const serverErrors = extractFieldErrors(err);
+  if (Object.keys(serverErrors).length > 0) return serverErrors;
+  return { form: err instanceof Error ? err.message : fallback };
+}
+
+function fieldClass(base: string, error?: string): string {
+  return error ? `${base} is-invalid` : base;
+}
+
+function FieldError({ error }: { error?: string }) {
+  return error ? <span className="field-error">{error}</span> : null;
+}
+
+function getSubmitLabel(submitting: boolean, isEdit: boolean): string {
+  if (submitting) return "Saving...";
+  return isEdit ? "Save changes" : "Create deal";
 }
 
 export function DealModal({
@@ -33,47 +111,35 @@ export function DealModal({
 }) {
   const invalidate = useInvalidateCrm();
   const { data: organizations = [] } = useOrganizations();
-  const { data: contacts = [] } = useContacts('all');
+  const { data: contacts = [] } = useContacts("all");
   const isEdit = Boolean(initial?.id);
 
-  const initialStage: DealStage = initial?.stage ?? 'New';
-  const [name, setName] = useState(initial?.name ?? '');
-  const [organizationId, setOrganizationId] = useState<string>(
-    initial?.organization_id ? String(initial.organization_id) : '',
+  const [form, setForm] = useState<DealFormState>(() =>
+    buildInitialDealForm(initial),
   );
-  const [contactId, setContactId] = useState<string>(
-    initial?.contact_id ? String(initial.contact_id) : '',
-  );
-  const [stage, setStage] = useState<DealStage>(initialStage);
-  const [valueUsd, setValueUsd] = useState<string>(
-    initial?.value_usd !== undefined ? String(initial.value_usd) : '',
-  );
-  const [probability, setProbability] = useState<string>(
-    initial?.probability !== undefined
-      ? String(initial.probability)
-      : String(STAGE_META[initialStage].probability),
-  );
-  const [closeDate, setCloseDate] = useState<string>(initial?.close_date ?? '');
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
 
   if (!isOpen) return null;
 
+  const updateField = <K extends keyof DealFormState>(
+    key: K,
+    value: DealFormState[K],
+  ) => {
+    setForm((prev) => ({ ...prev, [key]: value }));
+  };
+
   const handleStageChange = (nextStage: DealStage) => {
-    setStage(nextStage);
-    setProbability(String(STAGE_META[nextStage].probability));
+    setForm((prev) => ({
+      ...prev,
+      stage: nextStage,
+      probability: String(STAGE_META[nextStage].probability),
+    }));
   };
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    const nextErrors: Record<string, string> = {};
-    if (!name.trim()) nextErrors.name = 'Deal name is required';
-    if (!organizationId) nextErrors.organization_id = 'Organization is required';
-    const valErr = validateWholeDollarsInput(valueUsd);
-    if (valErr) nextErrors.value_usd = valErr;
-    const probErr = validateProbabilityInput(probability);
-    if (probErr) nextErrors.probability = probErr;
-
+    const nextErrors = validateDealForm(form);
     if (Object.keys(nextErrors).length > 0) {
       setErrors(nextErrors);
       return;
@@ -82,16 +148,7 @@ export function DealModal({
     setSubmitting(true);
     setErrors({});
     try {
-      const payload = {
-        name: name.trim(),
-        organization_id: Number(organizationId),
-        contact_id: contactId ? Number(contactId) : null,
-        stage,
-        value_usd: Number(valueUsd.trim()),
-        probability: Number(probability.trim()),
-        close_date: closeDate.trim() || null,
-        today: getLocalToday(),
-      };
+      const payload = buildDealPayload(form);
       if (isEdit && initial?.id) {
         await api.updateDeal(initial.id, payload);
       } else {
@@ -100,25 +157,30 @@ export function DealModal({
       invalidate();
       onClose();
     } catch (err) {
-      const serverErrors = extractFieldErrors(err);
-      setErrors(
-        Object.keys(serverErrors).length > 0
-          ? serverErrors
-          : { form: err instanceof Error ? err.message : 'Unable to save deal' },
-      );
+      setErrors(mapSubmitError(err, "Unable to save deal"));
     } finally {
       setSubmitting(false);
     }
   };
 
   return (
-    <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="deal-modal-title">
+    <div
+      className="modal-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="deal-modal-title"
+    >
       <div className="modal-card">
         <div className="modal-header">
           <h2 id="deal-modal-title" className="modal-title">
-            {isEdit ? 'Edit deal' : 'New deal'}
+            {isEdit ? "Edit deal" : "New deal"}
           </h2>
-          <button type="button" className="btn-ghost" aria-label="Close dialog" onClick={onClose}>
+          <button
+            type="button"
+            className="btn-ghost"
+            aria-label="Close dialog"
+            onClick={onClose}
+          >
             <X size={18} />
           </button>
         </div>
@@ -130,12 +192,12 @@ export function DealModal({
             </label>
             <input
               id="deal-name"
-              className={`field-input${errors.name ? ' is-invalid' : ''}`}
-              value={name}
-              onChange={(e) => setName(e.target.value)}
+              className={fieldClass("field-input", errors.name)}
+              value={form.name}
+              onChange={(e) => updateField("name", e.target.value)}
               placeholder="Annual Platform License"
             />
-            {errors.name ? <span className="field-error">{errors.name}</span> : null}
+            <FieldError error={errors.name} />
           </div>
 
           <div className="form-row-2">
@@ -145,9 +207,9 @@ export function DealModal({
               </label>
               <select
                 id="deal-org"
-                className={`field-select${errors.organization_id ? ' is-invalid' : ''}`}
-                value={organizationId}
-                onChange={(e) => setOrganizationId(e.target.value)}
+                className={fieldClass("field-select", errors.organization_id)}
+                value={form.organizationId}
+                onChange={(e) => updateField("organizationId", e.target.value)}
               >
                 <option value="">Select organization...</option>
                 {organizations.map((org) => (
@@ -156,9 +218,7 @@ export function DealModal({
                   </option>
                 ))}
               </select>
-              {errors.organization_id ? (
-                <span className="field-error">{errors.organization_id}</span>
-              ) : null}
+              <FieldError error={errors.organization_id} />
             </div>
 
             <div className="field-group">
@@ -167,19 +227,19 @@ export function DealModal({
               </label>
               <select
                 id="deal-contact"
-                className={`field-select${errors.contact_id ? ' is-invalid' : ''}`}
-                value={contactId}
-                onChange={(e) => setContactId(e.target.value)}
+                className={fieldClass("field-select", errors.contact_id)}
+                value={form.contactId}
+                onChange={(e) => updateField("contactId", e.target.value)}
               >
                 <option value="">No main contact</option>
                 {contacts.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.name}
-                    {c.organization_name ? ` (${c.organization_name})` : ''}
+                    {c.organization_name ? ` (${c.organization_name})` : ""}
                   </option>
                 ))}
               </select>
-              {errors.contact_id ? <span className="field-error">{errors.contact_id}</span> : null}
+              <FieldError error={errors.contact_id} />
             </div>
           </div>
 
@@ -190,8 +250,8 @@ export function DealModal({
               </label>
               <select
                 id="deal-stage"
-                className={`field-select${errors.stage ? ' is-invalid' : ''}`}
-                value={stage}
+                className={fieldClass("field-select", errors.stage)}
+                value={form.stage}
                 onChange={(e) => handleStageChange(e.target.value as DealStage)}
               >
                 {DEAL_STAGES.map((st) => (
@@ -200,7 +260,7 @@ export function DealModal({
                   </option>
                 ))}
               </select>
-              {errors.stage ? <span className="field-error">{errors.stage}</span> : null}
+              <FieldError error={errors.stage} />
             </div>
 
             <div className="field-group">
@@ -210,12 +270,15 @@ export function DealModal({
               <input
                 id="deal-value"
                 inputMode="numeric"
-                className={`field-input font-mono-num${errors.value_usd ? ' is-invalid' : ''}`}
-                value={valueUsd}
-                onChange={(e) => setValueUsd(e.target.value)}
+                className={fieldClass(
+                  "field-input font-mono-num",
+                  errors.value_usd,
+                )}
+                value={form.valueUsd}
+                onChange={(e) => updateField("valueUsd", e.target.value)}
                 placeholder="25000"
               />
-              {errors.value_usd ? <span className="field-error">{errors.value_usd}</span> : null}
+              <FieldError error={errors.value_usd} />
             </div>
           </div>
 
@@ -227,14 +290,15 @@ export function DealModal({
               <input
                 id="deal-probability"
                 inputMode="numeric"
-                className={`field-input font-mono-num${errors.probability ? ' is-invalid' : ''}`}
-                value={probability}
-                onChange={(e) => setProbability(e.target.value)}
+                className={fieldClass(
+                  "field-input font-mono-num",
+                  errors.probability,
+                )}
+                value={form.probability}
+                onChange={(e) => updateField("probability", e.target.value)}
                 placeholder="50"
               />
-              {errors.probability ? (
-                <span className="field-error">{errors.probability}</span>
-              ) : null}
+              <FieldError error={errors.probability} />
             </div>
 
             <div className="field-group">
@@ -244,22 +308,36 @@ export function DealModal({
               <input
                 id="deal-close-date"
                 type="date"
-                className={`field-input font-mono-num${errors.close_date ? ' is-invalid' : ''}`}
-                value={closeDate}
-                onChange={(e) => setCloseDate(e.target.value)}
+                className={fieldClass(
+                  "field-input font-mono-num",
+                  errors.close_date,
+                )}
+                value={form.closeDate}
+                onChange={(e) => updateField("closeDate", e.target.value)}
               />
-              {errors.close_date ? <span className="field-error">{errors.close_date}</span> : null}
+              <FieldError error={errors.close_date} />
             </div>
           </div>
 
-          {errors.form ? <div className="field-error">{errors.form}</div> : null}
+          {errors.form ? (
+            <div className="field-error">{errors.form}</div>
+          ) : null}
 
           <div className="modal-actions">
-            <button type="button" className="btn btn-secondary" onClick={onClose} disabled={submitting}>
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={onClose}
+              disabled={submitting}
+            >
               Cancel
             </button>
-            <button type="submit" className="btn btn-primary" disabled={submitting}>
-              {submitting ? 'Saving...' : isEdit ? 'Save changes' : 'Create deal'}
+            <button
+              type="submit"
+              className="btn btn-primary"
+              disabled={submitting}
+            >
+              {getSubmitLabel(submitting, isEdit)}
             </button>
           </div>
         </form>

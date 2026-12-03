@@ -2,13 +2,17 @@ from fastapi.testclient import TestClient
 
 
 def test_organization_validation_422(client: TestClient) -> None:
-    res = client.post("/api/organizations", json={"name": "   ", "website": "not-a-url"})
+    res = client.post(
+        "/api/organizations", json={"name": "   ", "website": "not-a-url"}
+    )
     assert res.status_code == 422
     body = res.json()
     assert "name" in body["field_errors"]
     assert "website" in body["field_errors"]
 
-    res_ftp = client.post("/api/organizations", json={"name": "Acme", "website": "ftp://acme.com"})
+    res_ftp = client.post(
+        "/api/organizations", json={"name": "Acme", "website": "ftp://acme.com"}
+    )
     assert res_ftp.status_code == 422
     assert "website" in res_ftp.json()["field_errors"]
 

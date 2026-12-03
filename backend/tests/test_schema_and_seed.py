@@ -27,7 +27,9 @@ def test_initial_seed_counts_and_reset(client: TestClient, db_path: Path) -> Non
 
     assert len(orgs) == 6
     assert len(contacts) == 11
-    standalone_leads = [c for c in contacts if c["organization_id"] is None and c["status"] == "lead"]
+    standalone_leads = [
+        c for c in contacts if c["organization_id"] is None and c["status"] == "lead"
+    ]
     assert len(standalone_leads) >= 2
 
     deals = deals_res["deals"]

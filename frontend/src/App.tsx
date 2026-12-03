@@ -1,14 +1,14 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { BrowserRouter, Route, Routes } from 'react-router-dom';
-import { AppShell } from './components/AppShell';
-import { ContactDetailPage } from './pages/ContactDetailPage';
-import { ContactsPage } from './pages/ContactsPage';
-import { DashboardPage } from './pages/DashboardPage';
-import { DealDetailPage } from './pages/DealDetailPage';
-import { DealsPage } from './pages/DealsPage';
-import { OrganizationDetailPage } from './pages/OrganizationDetailPage';
-import { OrganizationsPage } from './pages/OrganizationsPage';
-import { PipelinePage } from './pages/PipelinePage';
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { BrowserRouter, Route, Routes } from "react-router-dom";
+import { AppShell } from "./components/AppShell";
+import { ContactDetailPage } from "./pages/ContactDetailPage";
+import { ContactsPage } from "./pages/ContactsPage";
+import { DashboardPage } from "./pages/DashboardPage";
+import { DealDetailPage } from "./pages/DealDetailPage";
+import { DealsPage } from "./pages/DealsPage";
+import { OrganizationDetailPage } from "./pages/OrganizationDetailPage";
+import { OrganizationsPage } from "./pages/OrganizationsPage";
+import { PipelinePage } from "./pages/PipelinePage";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -27,7 +27,10 @@ export function App() {
           <Routes>
             <Route path="/" element={<DashboardPage />} />
             <Route path="/organizations" element={<OrganizationsPage />} />
-            <Route path="/organizations/:id" element={<OrganizationDetailPage />} />
+            <Route
+              path="/organizations/:id"
+              element={<OrganizationDetailPage />}
+            />
             <Route path="/contacts" element={<ContactsPage />} />
             <Route path="/contacts/:id" element={<ContactDetailPage />} />
             <Route path="/deals" element={<DealsPage />} />

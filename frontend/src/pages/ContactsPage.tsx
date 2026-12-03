@@ -1,24 +1,29 @@
-import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
-import type { ColumnDef } from '@tanstack/react-table';
-import { Pencil, Plus, Trash2 } from 'lucide-react';
-import { api, type ContactItem } from '../api/client';
-import { useContacts, useInvalidateCrm } from '../api/hooks';
-import { ConfirmDeleteModal } from '../components/ConfirmDeleteModal';
-import { ContactModal, type ContactModalInitial } from '../components/ContactModal';
-import { DataTable } from '../components/DataTable';
-import { ContactStatusBadge } from '../components/StageBadge';
-import type { ContactStatus } from '../lib/format';
+import { useMemo, useState } from "react";
+import { Link } from "react-router-dom";
+import type { ColumnDef } from "@tanstack/react-table";
+import { Pencil, Plus, Trash2 } from "lucide-react";
+import { api, type ContactItem } from "../api/client";
+import { useContacts, useInvalidateCrm } from "../api/hooks";
+import { ConfirmDeleteModal } from "../components/ConfirmDeleteModal";
+import {
+  ContactModal,
+  type ContactModalInitial,
+} from "../components/ContactModal";
+import { DataTable } from "../components/DataTable";
+import { ContactStatusBadge } from "../components/StageBadge";
+import type { ContactStatus } from "../lib/format";
 
-const STATUS_TABS: Array<{ value: ContactStatus | 'all'; label: string }> = [
-  { value: 'all', label: 'All' },
-  { value: 'lead', label: 'Lead' },
-  { value: 'qualified', label: 'Qualified' },
-  { value: 'customer', label: 'Customer' },
+const STATUS_TABS: Array<{ value: ContactStatus | "all"; label: string }> = [
+  { value: "all", label: "All" },
+  { value: "lead", label: "Lead" },
+  { value: "qualified", label: "Qualified" },
+  { value: "customer", label: "Customer" },
 ];
 
 export function ContactsPage() {
-  const [statusFilter, setStatusFilter] = useState<ContactStatus | 'all'>('all');
+  const [statusFilter, setStatusFilter] = useState<ContactStatus | "all">(
+    "all",
+  );
   const { data: contacts = [], isLoading } = useContacts(statusFilter);
   const invalidate = useInvalidateCrm();
 
@@ -32,7 +37,7 @@ export function ContactsPage() {
 
   const openCreate = () => {
     setEditing({
-      status: statusFilter === 'all' ? 'lead' : statusFilter,
+      status: statusFilter === "all" ? "lead" : statusFilter,
     });
     setModalOpen(true);
   };
@@ -66,8 +71,8 @@ export function ContactsPage() {
   const columns = useMemo<ColumnDef<ContactItem, unknown>[]>(
     () => [
       {
-        accessorKey: 'name',
-        header: 'Name',
+        accessorKey: "name",
+        header: "Name",
         cell: ({ row }) => (
           <Link to={`/contacts/${row.original.id}`} className="table-link">
             {row.original.name}
@@ -75,48 +80,51 @@ export function ContactsPage() {
         ),
       },
       {
-        accessorKey: 'status',
-        header: 'Status',
+        accessorKey: "status",
+        header: "Status",
         cell: ({ row }) => <ContactStatusBadge status={row.original.status} />,
       },
       {
-        accessorFn: (row) => row.organization_name || 'Standalone',
-        id: 'organization_name',
-        header: 'Organization',
+        accessorFn: (row) => row.organization_name || "Standalone",
+        id: "organization_name",
+        header: "Organization",
         cell: ({ row }) =>
           row.original.organization_id && row.original.organization_name ? (
-            <Link to={`/organizations/${row.original.organization_id}`} className="table-link">
+            <Link
+              to={`/organizations/${row.original.organization_id}`}
+              className="table-link"
+            >
               {row.original.organization_name}
             </Link>
           ) : (
-            <span style={{ color: 'var(--ink-muted)' }}>Standalone</span>
+            <span style={{ color: "var(--ink-muted)" }}>Standalone</span>
           ),
       },
       {
-        accessorKey: 'job_title',
-        header: 'Job title',
-        cell: ({ row }) => row.original.job_title || '—',
+        accessorKey: "job_title",
+        header: "Job title",
+        cell: ({ row }) => row.original.job_title || "—",
       },
       {
-        accessorKey: 'email',
-        header: 'Email',
-        cell: ({ row }) => row.original.email || '—',
+        accessorKey: "email",
+        header: "Email",
+        cell: ({ row }) => row.original.email || "—",
       },
       {
-        accessorKey: 'phone',
-        header: 'Phone',
+        accessorKey: "phone",
+        header: "Phone",
         cell: ({ row }) => (
           <span className="font-mono-num" style={{ fontSize: 12.5 }}>
-            {row.original.phone || '—'}
+            {row.original.phone || "—"}
           </span>
         ),
       },
       {
-        id: 'actions',
-        header: '',
+        id: "actions",
+        header: "",
         enableSorting: false,
         cell: ({ row }) => (
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 4 }}>
+          <div style={{ display: "flex", justifyContent: "flex-end", gap: 4 }}>
             <button
               type="button"
               className="btn-ghost"
@@ -145,7 +153,9 @@ export function ContactsPage() {
       <div className="page-header">
         <div>
           <h1 className="page-title">Contacts</h1>
-          <p className="page-subtitle">Leads, qualified prospects, and customers.</p>
+          <p className="page-subtitle">
+            Leads, qualified prospects, and customers.
+          </p>
         </div>
         <button type="button" className="btn btn-primary" onClick={openCreate}>
           <Plus size={16} />
@@ -155,26 +165,32 @@ export function ContactsPage() {
 
       <div className="panel">
         {isLoading ? (
-          <div style={{ padding: 24, color: 'var(--ink-muted)' }}>Loading contacts...</div>
+          <div style={{ padding: 24, color: "var(--ink-muted)" }}>
+            Loading contacts...
+          </div>
         ) : (
           <DataTable
             data={contacts}
             columns={columns}
             searchPlaceholder="Search contacts by name, email, title, or company..."
-            initialSorting={[{ id: 'name', desc: false }]}
+            initialSorting={[{ id: "name", desc: false }]}
             emptyTitle="No contacts in this view"
             emptyDescription="Add a new lead or customer, or switch status filters."
             emptyActionLabel="Add contact"
             onEmptyAction={openCreate}
             toolbarExtra={
-              <div className="filter-tabs" role="tablist" aria-label="Filter contacts by status">
+              <div
+                className="filter-tabs"
+                role="tablist"
+                aria-label="Filter contacts by status"
+              >
                 {STATUS_TABS.map((tab) => (
                   <button
                     key={tab.value}
                     type="button"
                     role="tab"
                     aria-selected={statusFilter === tab.value}
-                    className={`filter-tab${statusFilter === tab.value ? ' active' : ''}`}
+                    className={`filter-tab${statusFilter === tab.value ? " active" : ""}`}
                     onClick={() => setStatusFilter(tab.value)}
                   >
                     {tab.label}
@@ -200,7 +216,7 @@ export function ContactsPage() {
         message={
           deleteTarget
             ? `Delete "${deleteTarget.contact.name}"? Linked deals will remain intact.`
-            : ''
+            : ""
         }
         impactLines={
           deleteTarget

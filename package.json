@@ -9,7 +9,13 @@
   "scripts": {
     "dev": "concurrently -k -n api,web -c cyan,green \"uv run uvicorn backend.main:app --port 8000\" \"npm --workspace=frontend run dev -- --port 5173\"",
     "seed": "uv run python -m backend.seed --reset",
-    "test:backend": "uv run pytest",
+    "format": "npm --workspace=frontend run format && uv run ruff format backend",
+    "check:frontend": "npm --workspace=frontend run format:check && npm --workspace=frontend run lint && npm --workspace=frontend run typecheck",
+    "check:backend": "uv run ruff format --check backend && uv run ruff check backend && uv run ty check backend",
+    "check:secrets": "gitleaks detect --no-git --redact",
+    "check:quick": "npm run check:frontend && npm run check:backend && npm run check:secrets && npm run test:backend && npm run test:frontend",
+    "check": "npm run check:frontend && npm run check:backend && npm run check:secrets && npm test",
+    "test:backend": "uv run pytest --cov=backend --cov-fail-under=80",
     "test:frontend": "npm --workspace=frontend run test",
     "test:e2e": "npm --workspace=e2e run test",
     "test": "npm run test:backend && npm run test:frontend && npm run test:e2e"

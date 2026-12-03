@@ -1,4 +1,4 @@
-import { STAGE_META, type ContactStatus, type DealStage } from '../lib/format';
+import { STAGE_META, type ContactStatus, type DealStage } from "../lib/format";
 
 export function StageBadge({ stage }: { stage: DealStage }) {
   const meta = STAGE_META[stage];
@@ -10,6 +10,11 @@ export function StageBadge({ stage }: { stage: DealStage }) {
 }
 
 export function ContactStatusBadge({ status }: { status: ContactStatus }) {
-  const label = status === 'lead' ? 'Lead' : status === 'qualified' ? 'Qualified' : 'Customer';
+  const label =
+    status === "lead"
+      ? "Lead"
+      : status === "qualified"
+        ? "Qualified"
+        : "Customer";
   return <span className={`badge badge-${status}`}>{label}</span>;
 }

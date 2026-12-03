@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from "react";
 import {
   flexRender,
   getCoreRowModel,
@@ -7,17 +7,17 @@ import {
   useReactTable,
   type ColumnDef,
   type SortingState,
-} from '@tanstack/react-table';
-import { ArrowDown, ArrowUp, ArrowUpDown, Search } from 'lucide-react';
-import { EmptyState } from './EmptyState';
+} from "@tanstack/react-table";
+import { ArrowDown, ArrowUp, ArrowUpDown, Search } from "lucide-react";
+import { EmptyState } from "./EmptyState";
 
 export function DataTable<T>({
   data,
   columns,
-  searchPlaceholder = 'Search...',
+  searchPlaceholder = "Search...",
   initialSorting = [],
-  emptyTitle = 'No records yet',
-  emptyDescription = 'Add your first record to get started.',
+  emptyTitle = "No records yet",
+  emptyDescription = "Add your first record to get started.",
   emptyActionLabel,
   onEmptyAction,
   toolbarExtra,
@@ -33,7 +33,7 @@ export function DataTable<T>({
   toolbarExtra?: ReactNode;
 }) {
   const [sorting, setSorting] = useState<SortingState>(initialSorting);
-  const [globalFilter, setGlobalFilter] = useState('');
+  const [globalFilter, setGlobalFilter] = useState("");
 
   const memoData = useMemo(() => data, [data]);
   const memoColumns = useMemo(() => columns, [columns]);
@@ -73,7 +73,7 @@ export function DataTable<T>({
             title="No matching records"
             description="Try adjusting your search or clearing the filter."
             actionLabel="Clear search"
-            onAction={() => setGlobalFilter('')}
+            onAction={() => setGlobalFilter("")}
           />
         ) : (
           <EmptyState
@@ -100,17 +100,26 @@ export function DataTable<T>({
                             className="sort-btn"
                             onClick={header.column.getToggleSortingHandler()}
                           >
-                            {flexRender(header.column.columnDef.header, header.getContext())}
-                            {sorted === 'asc' ? (
+                            {flexRender(
+                              header.column.columnDef.header,
+                              header.getContext(),
+                            )}
+                            {sorted === "asc" ? (
                               <ArrowUp size={13} />
-                            ) : sorted === 'desc' ? (
+                            ) : sorted === "desc" ? (
                               <ArrowDown size={13} />
                             ) : (
-                              <ArrowUpDown size={12} style={{ opacity: 0.45 }} />
+                              <ArrowUpDown
+                                size={12}
+                                style={{ opacity: 0.45 }}
+                              />
                             )}
                           </button>
                         ) : (
-                          flexRender(header.column.columnDef.header, header.getContext())
+                          flexRender(
+                            header.column.columnDef.header,
+                            header.getContext(),
+                          )
                         )}
                       </th>
                     );
@@ -123,7 +132,10 @@ export function DataTable<T>({
                 <tr key={row.id}>
                   {row.getVisibleCells().map((cell) => (
                     <td key={cell.id}>
-                      {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                      {flexRender(
+                        cell.column.columnDef.cell,
+                        cell.getContext(),
+                      )}
                     </td>
                   ))}
                 </tr>

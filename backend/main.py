@@ -1,8 +1,9 @@
+from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from datetime import date
-from typing import Any, AsyncIterator
+from typing import Any
 
-from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi import FastAPI, Query, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from sqlalchemy import Engine
@@ -25,20 +26,11 @@ from backend.schemas import (
 from backend.seed import seed_if_empty
 
 
-def create_app(db_path: str | None = None) -> FastAPI:
-    engine: Engine = create_db_engine(db_path)
-
-    @asynccontextmanager
-    async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
-        init_db(engine)
-        seed_if_empty(engine)
-        yield
-
-    application = FastAPI(title="Accountable API", lifespan=lifespan)
-    application.state.engine = engine
-
+def _register_exception_handlers(application: FastAPI) -> None:
     @application.exception_handler(services.NotFoundError)
-    async def not_found_handler(_request: Request, exc: services.NotFoundError) -> JSONResponse:
+    async def not_found_handler(
+        _request: Request, exc: services.NotFoundError
+    ) -> JSONResponse:
         return JSONResponse(status_code=404, content={"detail": str(exc)})
 
     @application.exception_handler(services.DomainValidationError)
@@ -63,7 +55,7 @@ def create_app(db_path: str | None = None) -> FastAPI:
             loc = [str(part) for part in err.get("loc", ()) if part != "body"]
             msg = str(err.get("msg", "Invalid value"))
             if msg.startswith("Value error, "):
-                msg = msg[len("Value error, "):]
+                msg = msg[len("Value error, ") :]
             if loc:
                 field_key = ".".join(loc)
                 field_errors.setdefault(field_key, msg)
@@ -76,16 +68,8 @@ def create_app(db_path: str | None = None) -> FastAPI:
             },
         )
 
-    @application.get("/api/health")
-    def health() -> dict[str, str]:
-        return {"status": "ok"}
 
-    @application.get("/api/dashboard")
-    def dashboard(today: date | None = Query(default=None)) -> dict[str, Any]:
-        with engine.connect() as conn:
-            return services.get_dashboard(conn, today=today)
-
-    # Organizations
+def _register_organization_routes(application: FastAPI, engine: Engine) -> None:
     @application.get("/api/organizations")
     def get_organizations() -> list[dict[str, Any]]:
         with engine.connect() as conn:
@@ -117,9 +101,12 @@ def create_app(db_path: str | None = None) -> FastAPI:
             services.delete_organization(conn, org_id)
         return {"deleted": True}
 
-    # Contacts
+
+def _register_contact_routes(application: FastAPI, engine: Engine) -> None:
     @application.get("/api/contacts")
-    def get_contacts(status: ContactStatus | None = Query(default=None)) -> list[dict[str, Any]]:
+    def get_contacts(
+        status: ContactStatus | None = Query(default=None),
+    ) -> list[dict[str, Any]]:
         with engine.connect() as conn:
             return services.list_contacts(conn, status=status)
 
@@ -149,11 +136,14 @@ def create_app(db_path: str | None = None) -> FastAPI:
             services.delete_contact(conn, contact_id)
         return {"deleted": True}
 
-    # Deals
+
+def _register_deal_routes(application: FastAPI, engine: Engine) -> None:
     @application.get("/api/deals")
     def get_deals(view: str = Query(default="table")) -> dict[str, Any]:
         if view not in ("table", "board"):
-            raise services.DomainValidationError("view must be 'table' or 'board'", field="view")
+            raise services.DomainValidationError(
+                "view must be 'table' or 'board'", field="view"
+            )
         with engine.connect() as conn:
             return services.list_deals(conn, view=view)
 
@@ -188,7 +178,8 @@ def create_app(db_path: str | None = None) -> FastAPI:
             services.delete_deal(conn, deal_id)
         return {"deleted": True}
 
-    # Activities
+
+def _register_activity_routes(application: FastAPI, engine: Engine) -> None:
     @application.post("/api/activities", status_code=201)
     def post_activity(payload: ActivityCreate) -> dict[str, Any]:
         with engine.begin() as conn:
@@ -200,7 +191,9 @@ def create_app(db_path: str | None = None) -> FastAPI:
             return services.update_activity(conn, activity_id, payload)
 
     @application.patch("/api/activities/{activity_id}/follow-up")
-    def patch_follow_up(activity_id: int, payload: FollowUpToggleRequest) -> dict[str, Any]:
+    def patch_follow_up(
+        activity_id: int, payload: FollowUpToggleRequest
+    ) -> dict[str, Any]:
         with engine.begin() as conn:
             return services.toggle_follow_up(conn, activity_id, payload.follow_up_done)
 
@@ -209,6 +202,35 @@ def create_app(db_path: str | None = None) -> FastAPI:
         with engine.begin() as conn:
             services.delete_activity(conn, activity_id)
         return {"deleted": True}
+
+
+def create_app(db_path: str | None = None) -> FastAPI:
+    engine: Engine = create_db_engine(db_path)
+
+    @asynccontextmanager
+    async def lifespan(_app: FastAPI) -> AsyncGenerator[None]:
+        init_db(engine)
+        seed_if_empty(engine)
+        yield
+
+    application = FastAPI(title="Accountable API", lifespan=lifespan)
+    application.state.engine = engine
+
+    _register_exception_handlers(application)
+
+    @application.get("/api/health")
+    def health() -> dict[str, str]:
+        return {"status": "ok"}
+
+    @application.get("/api/dashboard")
+    def dashboard(today: date | None = Query(default=None)) -> dict[str, Any]:
+        with engine.connect() as conn:
+            return services.get_dashboard(conn, today=today)
+
+    _register_organization_routes(application, engine)
+    _register_contact_routes(application, engine)
+    _register_deal_routes(application, engine)
+    _register_activity_routes(application, engine)
 
     return application
 

@@ -1,4 +1,4 @@
-import { X } from 'lucide-react';
+import { X } from "lucide-react";
 
 export function ConfirmDeleteModal({
   isOpen,
@@ -20,7 +20,12 @@ export function ConfirmDeleteModal({
   if (!isOpen) return null;
 
   return (
-    <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="delete-modal-title">
+    <div
+      className="modal-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="delete-modal-title"
+    >
       <div className="modal-card">
         <div className="modal-header">
           <h2 id="delete-modal-title" className="modal-title">
@@ -36,19 +41,27 @@ export function ConfirmDeleteModal({
           </button>
         </div>
 
-        <p style={{ margin: '0 0 12px', fontSize: 14, color: 'var(--ink)' }}>{message}</p>
+        <p style={{ margin: "0 0 12px", fontSize: 14, color: "var(--ink)" }}>
+          {message}
+        </p>
 
         {impactLines.length > 0 ? (
           <div
             style={{
-              background: 'var(--raspberry-tint)',
-              color: 'var(--ink)',
+              background: "var(--raspberry-tint)",
+              color: "var(--ink)",
               borderRadius: 10,
-              padding: '12px 14px',
+              padding: "12px 14px",
               fontSize: 13.5,
             }}
           >
-            <div style={{ fontWeight: 600, marginBottom: 6, color: 'var(--raspberry)' }}>
+            <div
+              style={{
+                fontWeight: 600,
+                marginBottom: 6,
+                color: "var(--raspberry)",
+              }}
+            >
               Impact summary
             </div>
             <ul style={{ margin: 0, paddingLeft: 18 }}>
@@ -60,11 +73,21 @@ export function ConfirmDeleteModal({
         ) : null}
 
         <div className="modal-actions">
-          <button type="button" className="btn btn-secondary" onClick={onCancel} disabled={isPending}>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={onCancel}
+            disabled={isPending}
+          >
             Cancel
           </button>
-          <button type="button" className="btn btn-danger" onClick={onConfirm} disabled={isPending}>
-            {isPending ? 'Deleting...' : 'Delete'}
+          <button
+            type="button"
+            className="btn btn-danger"
+            onClick={onConfirm}
+            disabled={isPending}
+          >
+            {isPending ? "Deleting..." : "Delete"}
           </button>
         </div>
       </div>

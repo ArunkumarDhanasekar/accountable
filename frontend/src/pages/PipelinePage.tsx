@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import {
   closestCorners,
   DndContext,
@@ -11,19 +11,19 @@ import {
   useSensors,
   type DragEndEvent,
   type DragStartEvent,
-} from '@dnd-kit/core';
+} from "@dnd-kit/core";
 import {
   SortableContext,
   sortableKeyboardCoordinates,
   useSortable,
   verticalListSortingStrategy,
-} from '@dnd-kit/sortable';
-import { CSS } from '@dnd-kit/utilities';
-import { useQueryClient } from '@tanstack/react-query';
-import { Plus } from 'lucide-react';
-import { api, type DealItem, type DealsListResponse } from '../api/client';
-import { useDeals, useInvalidateCrm } from '../api/hooks';
-import { DealModal } from '../components/DealModal';
+} from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
+import { useQueryClient } from "@tanstack/react-query";
+import { Plus } from "lucide-react";
+import { api, type DealItem, type DealsListResponse } from "../api/client";
+import { useDeals, useInvalidateCrm } from "../api/hooks";
+import { DealModal } from "../components/DealModal";
 import {
   DEAL_STAGES,
   formatUsd,
@@ -32,15 +32,28 @@ import {
   OPEN_STAGES,
   STAGE_META,
   type DealStage,
-} from '../lib/format';
+} from "../lib/format";
 
-function DealCardContent({ deal, isOverlay = false }: { deal: DealItem; isOverlay?: boolean }) {
+function DealCardContent({
+  deal,
+  isOverlay = false,
+}: {
+  deal: DealItem;
+  isOverlay?: boolean;
+}) {
   const late = isDealLate(deal.stage, deal.close_date);
   const meta = STAGE_META[deal.stage];
   return (
     <>
       {isOverlay ? (
-        <span style={{ fontWeight: 600, fontSize: 13, color: 'var(--ink)', lineHeight: 1.3 }}>
+        <span
+          style={{
+            fontWeight: 600,
+            fontSize: 13,
+            color: "var(--ink)",
+            lineHeight: 1.3,
+          }}
+        >
           {deal.name}
         </span>
       ) : (
@@ -53,23 +66,31 @@ function DealCardContent({ deal, isOverlay = false }: { deal: DealItem; isOverla
         </Link>
       )}
 
-      <div style={{ fontSize: 11.5, color: 'var(--ink-muted)', lineHeight: 1.3 }}>
+      <div
+        style={{ fontSize: 11.5, color: "var(--ink-muted)", lineHeight: 1.3 }}
+      >
         {deal.organization_name}
       </div>
 
       <div
         style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
           marginTop: 2,
           fontSize: 12.5,
         }}
       >
-        <span className="font-mono-num" style={{ fontWeight: 700, color: 'var(--ink)' }}>
+        <span
+          className="font-mono-num"
+          style={{ fontWeight: 700, color: "var(--ink)" }}
+        >
           {formatUsd(deal.value_usd)}
         </span>
-        <span className="font-mono-num" style={{ color: 'var(--ink-muted)', fontSize: 11.5 }}>
+        <span
+          className="font-mono-num"
+          style={{ color: "var(--ink-muted)", fontSize: 11.5 }}
+        >
           {deal.probability}%
         </span>
       </div>
@@ -86,26 +107,45 @@ function DealCardContent({ deal, isOverlay = false }: { deal: DealItem; isOverla
 
       <div
         style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
           gap: 6,
           marginTop: 2,
           fontSize: 11,
-          color: 'var(--ink-muted)',
+          color: "var(--ink-muted)",
         }}
       >
-        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-          {deal.contact_name || '—'}
+        <span
+          style={{
+            overflow: "hidden",
+            textOverflow: "ellipsis",
+            whiteSpace: "nowrap",
+          }}
+        >
+          {deal.contact_name || "—"}
         </span>
         {late ? (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexShrink: 0 }}>
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 5,
+              flexShrink: 0,
+            }}
+          >
             {deal.close_date ? (
-              <span className="font-mono-num" style={{ color: 'var(--raspberry)', fontWeight: 600 }}>
+              <span
+                className="font-mono-num"
+                style={{ color: "var(--raspberry)", fontWeight: 600 }}
+              >
                 {deal.close_date}
               </span>
             ) : null}
-            <span className="badge badge-late" style={{ padding: '2px 7px', fontSize: 10.5 }}>
+            <span
+              className="badge badge-late"
+              style={{ padding: "2px 7px", fontSize: 10.5 }}
+            >
               Late
             </span>
           </div>
@@ -121,7 +161,14 @@ function DealCardContent({ deal, isOverlay = false }: { deal: DealItem; isOverla
 
 function SortableDealCard({ deal }: { deal: DealItem }) {
   const late = isDealLate(deal.stage, deal.close_date);
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({
     id: `deal-${deal.id}`,
     data: { deal },
   });
@@ -138,7 +185,7 @@ function SortableDealCard({ deal }: { deal: DealItem }) {
       {...attributes}
       {...listeners}
       data-testid={`deal-card-${deal.id}`}
-      className={`pipeline-card${isDragging ? ' is-dragging' : ''}${late ? ' is-late' : ''}`}
+      className={`pipeline-card${isDragging ? " is-dragging" : ""}${late ? " is-late" : ""}`}
     >
       <DealCardContent deal={deal} />
     </div>
@@ -169,18 +216,25 @@ function PipelineColumn({
     <div
       ref={setNodeRef}
       data-testid={`pipeline-col-${stage}`}
-      className={`pipeline-column${isOver ? ' is-over' : ''}`}
+      className={`pipeline-column${isOver ? " is-over" : ""}`}
     >
       <div className="pipeline-col-header">
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: 6,
+          }}
+        >
+          <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
             <span
               style={{
                 width: 9,
                 height: 9,
-                borderRadius: '50%',
+                borderRadius: "50%",
                 background: meta.accent,
-                display: 'inline-block',
+                display: "inline-block",
               }}
             />
             <span style={{ fontWeight: 700, fontSize: 14 }}>{stage}</span>
@@ -195,34 +249,40 @@ function PipelineColumn({
 
         <div
           style={{
-            display: 'flex',
-            alignItems: 'baseline',
-            justifyContent: 'space-between',
+            display: "flex",
+            alignItems: "baseline",
+            justifyContent: "space-between",
             marginTop: 8,
             fontSize: 12,
-            color: 'var(--ink-muted)',
+            color: "var(--ink-muted)",
           }}
         >
-          <span className="font-mono-num" style={{ fontWeight: 600, color: 'var(--ink)' }}>
+          <span
+            className="font-mono-num"
+            style={{ fontWeight: 600, color: "var(--ink)" }}
+          >
             {formatUsd(totalValue)}
           </span>
           <span className="font-mono-num">
-            {deals.length} {deals.length === 1 ? 'deal' : 'deals'}
+            {deals.length} {deals.length === 1 ? "deal" : "deals"}
           </span>
         </div>
 
         <div
           style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
             marginTop: 3,
             fontSize: 11.5,
-            color: 'var(--ink-muted)',
+            color: "var(--ink-muted)",
           }}
         >
           <span>
-            Exp <strong className="font-mono-num">{formatUsd(expectedValue)}</strong>
+            Exp{" "}
+            <strong className="font-mono-num">
+              {formatUsd(expectedValue)}
+            </strong>
           </span>
         </div>
 
@@ -230,13 +290,13 @@ function PipelineColumn({
           type="button"
           className="btn-ghost btn-sm"
           style={{
-            width: '100%',
+            width: "100%",
             marginTop: 8,
-            padding: '5px 8px',
+            padding: "5px 8px",
             fontSize: 12,
-            justifyContent: 'center',
-            background: 'var(--bg-well)',
-            whiteSpace: 'nowrap',
+            justifyContent: "center",
+            background: "var(--bg-well)",
+            whiteSpace: "nowrap",
           }}
           onClick={() => onAddDeal(stage)}
           aria-label={`Add deal to ${stage}`}
@@ -249,7 +309,14 @@ function PipelineColumn({
         items={deals.map((d) => `deal-${d.id}`)}
         strategy={verticalListSortingStrategy}
       >
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 9, minHeight: 120 }}>
+        <div
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            gap: 9,
+            minHeight: 120,
+          }}
+        >
           {deals.map((deal) => (
             <SortableDealCard key={deal.id} deal={deal} />
           ))}
@@ -259,8 +326,104 @@ function PipelineColumn({
   );
 }
 
+function resolveDropTarget(
+  overId: string,
+  dealId: number,
+  draggedStage: DealStage,
+  deals: DealItem[],
+  grouped: Record<DealStage, DealItem[]>,
+): { targetStage: DealStage; targetIndex: number } | null {
+  if (overId.startsWith("col-")) {
+    const targetStage = overId.replace("col-", "") as DealStage;
+    const colDeals = grouped[targetStage].filter((d) => d.id !== dealId);
+    return { targetStage, targetIndex: colDeals.length };
+  }
+
+  if (!overId.startsWith("deal-")) {
+    return null;
+  }
+
+  const overDealId = Number(overId.replace("deal-", ""));
+  const overDeal = deals.find((d) => d.id === overDealId);
+  if (!overDeal) {
+    return null;
+  }
+
+  const targetStage = overDeal.stage;
+  if (draggedStage === targetStage) {
+    const oldCol = grouped[targetStage];
+    const oldIndex = oldCol.findIndex((d) => d.id === dealId);
+    const overIndexInOld = oldCol.findIndex((d) => d.id === overDealId);
+    const targetIndex =
+      overIndexInOld >= 0
+        ? overIndexInOld
+        : Math.max(0, oldCol.length - (oldIndex >= 0 ? 1 : 0));
+    return { targetStage, targetIndex };
+  }
+
+  const colDealsWithoutActive = grouped[targetStage].filter(
+    (d) => d.id !== dealId,
+  );
+  const overIndex = colDealsWithoutActive.findIndex((d) => d.id === overDealId);
+  return {
+    targetStage,
+    targetIndex: overIndex >= 0 ? overIndex : colDealsWithoutActive.length,
+  };
+}
+
+function buildOptimisticBoard(
+  draggedDeal: DealItem,
+  targetStage: DealStage,
+  targetIndex: number,
+  grouped: Record<DealStage, DealItem[]>,
+  today: string,
+): DealsListResponse {
+  const stageChanged = draggedDeal.stage !== targetStage;
+  const nextProb = stageChanged
+    ? STAGE_META[targetStage].probability
+    : draggedDeal.probability;
+  const isClosingStage = targetStage === "Won" || targetStage === "Lost";
+  const shouldSetCloseDate =
+    stageChanged &&
+    isClosingStage &&
+    (!draggedDeal.close_date || draggedDeal.close_date > today);
+  const nextClose = shouldSetCloseDate ? today : draggedDeal.close_date;
+
+  const updatedDeal: DealItem = {
+    ...draggedDeal,
+    stage: targetStage,
+    probability: nextProb,
+    expected_value_usd: Math.round((draggedDeal.value_usd * nextProb) / 100),
+    close_date: nextClose,
+  };
+
+  const nextDeals: DealItem[] = [];
+  for (const st of DEAL_STAGES) {
+    const col = grouped[st].filter((d) => d.id !== draggedDeal.id);
+    if (st === targetStage) {
+      const clamped = Math.max(0, Math.min(targetIndex, col.length));
+      col.splice(clamped, 0, updatedDeal);
+    }
+    col.forEach((d, idx) => {
+      nextDeals.push({ ...d, board_position: idx + 1 });
+    });
+  }
+
+  const openDeals = nextDeals.filter((d) => OPEN_STAGES.includes(d.stage));
+  return {
+    deals: nextDeals,
+    summary: {
+      open_pipeline_usd: openDeals.reduce((s, d) => s + d.value_usd, 0),
+      expected_revenue_usd: Math.round(
+        openDeals.reduce((s, d) => s + (d.value_usd * d.probability) / 100, 0),
+      ),
+      open_deals_count: openDeals.length,
+    },
+  };
+}
+
 export function PipelinePage() {
-  const { data, isLoading } = useDeals('board');
+  const { data, isLoading } = useDeals("board");
   const queryClient = useQueryClient();
   const invalidate = useInvalidateCrm();
 
@@ -269,10 +432,12 @@ export function PipelinePage() {
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
-    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+    }),
   );
 
-  const deals = data?.deals ?? [];
+  const deals = useMemo(() => data?.deals ?? [], [data?.deals]);
 
   const grouped = useMemo(() => {
     const map: Record<DealStage, DealItem[]> = {
@@ -291,11 +456,16 @@ export function PipelinePage() {
 
   const summary = useMemo(() => {
     const openDeals = deals.filter((d) => OPEN_STAGES.includes(d.stage));
-    const lateDealsCount = openDeals.filter((d) => isDealLate(d.stage, d.close_date)).length;
+    const lateDealsCount = openDeals.filter((d) =>
+      isDealLate(d.stage, d.close_date),
+    ).length;
     return {
       open_pipeline_usd: openDeals.reduce((sum, d) => sum + d.value_usd, 0),
       expected_revenue_usd: Math.round(
-        openDeals.reduce((sum, d) => sum + (d.value_usd * d.probability) / 100, 0),
+        openDeals.reduce(
+          (sum, d) => sum + (d.value_usd * d.probability) / 100,
+          0,
+        ),
       ),
       open_deals_count: openDeals.length,
       late_deals_count: lateDealsCount,
@@ -316,98 +486,48 @@ export function PipelinePage() {
     const overId = String(over.id);
     if (activeId === overId) return;
 
-    const dealId = Number(activeId.replace('deal-', ''));
+    const dealId = Number(activeId.replace("deal-", ""));
     const draggedDeal = deals.find((d) => d.id === dealId);
     if (!draggedDeal) return;
 
-    let targetStage: DealStage;
-    let targetIndex: number;
+    const target = resolveDropTarget(
+      overId,
+      dealId,
+      draggedDeal.stage,
+      deals,
+      grouped,
+    );
+    if (!target) return;
 
-    if (overId.startsWith('col-')) {
-      targetStage = overId.replace('col-', '') as DealStage;
-      const colDeals = grouped[targetStage].filter((d) => d.id !== dealId);
-      targetIndex = colDeals.length;
-    } else if (overId.startsWith('deal-')) {
-      const overDealId = Number(overId.replace('deal-', ''));
-      const overDeal = deals.find((d) => d.id === overDealId);
-      if (!overDeal) return;
-      targetStage = overDeal.stage;
-      if (draggedDeal.stage === targetStage) {
-        const oldCol = grouped[targetStage];
-        const oldIndex = oldCol.findIndex((d) => d.id === dealId);
-        const overIndexInOld = oldCol.findIndex((d) => d.id === overDealId);
-        targetIndex =
-          overIndexInOld >= 0
-            ? overIndexInOld
-            : Math.max(0, oldCol.length - (oldIndex >= 0 ? 1 : 0));
-      } else {
-        const colDealsWithoutActive = grouped[targetStage].filter((d) => d.id !== dealId);
-        const overIndex = colDealsWithoutActive.findIndex((d) => d.id === overDealId);
-        targetIndex = overIndex >= 0 ? overIndex : colDealsWithoutActive.length;
-      }
-    } else {
-      return;
-    }
-
+    const today = getLocalToday();
     // Optimistic update
-    const previous = queryClient.getQueryData<DealsListResponse>(['deals', 'board']);
+    const previous = queryClient.getQueryData<DealsListResponse>([
+      "deals",
+      "board",
+    ]);
     if (previous) {
-      const today = getLocalToday();
-      const stageChanged = draggedDeal.stage !== targetStage;
-      const nextProb = stageChanged ? STAGE_META[targetStage].probability : draggedDeal.probability;
-      const nextClose =
-        stageChanged &&
-        (targetStage === 'Won' || targetStage === 'Lost') &&
-        (!draggedDeal.close_date || draggedDeal.close_date > today)
-          ? today
-          : draggedDeal.close_date;
-
-      const updatedDeal: DealItem = {
-        ...draggedDeal,
-        stage: targetStage,
-        probability: nextProb,
-        expected_value_usd: Math.round((draggedDeal.value_usd * nextProb) / 100),
-        close_date: nextClose,
-      };
-
-      const nextDeals: DealItem[] = [];
-      for (const st of DEAL_STAGES) {
-        const col = grouped[st].filter((d) => d.id !== dealId);
-        if (st === targetStage) {
-          const clamped = Math.max(0, Math.min(targetIndex, col.length));
-          col.splice(clamped, 0, updatedDeal);
-        }
-        col.forEach((d, idx) => {
-          nextDeals.push({ ...d, board_position: idx + 1 });
-        });
-      }
-
-      queryClient.setQueryData<DealsListResponse>(['deals', 'board'], {
-        deals: nextDeals,
-        summary: {
-          open_pipeline_usd: nextDeals
-            .filter((d) => OPEN_STAGES.includes(d.stage))
-            .reduce((s, d) => s + d.value_usd, 0),
-          expected_revenue_usd: Math.round(
-            nextDeals
-              .filter((d) => OPEN_STAGES.includes(d.stage))
-              .reduce((s, d) => s + (d.value_usd * d.probability) / 100, 0),
-          ),
-          open_deals_count: nextDeals.filter((d) => OPEN_STAGES.includes(d.stage)).length,
-        },
-      });
+      queryClient.setQueryData<DealsListResponse>(
+        ["deals", "board"],
+        buildOptimisticBoard(
+          draggedDeal,
+          target.targetStage,
+          target.targetIndex,
+          grouped,
+          today,
+        ),
+      );
     }
 
     try {
       await api.moveDeal(dealId, {
-        stage: targetStage,
-        target_index: targetIndex,
-        today: getLocalToday(),
+        stage: target.targetStage,
+        target_index: target.targetIndex,
+        today,
       });
       invalidate();
     } catch {
       if (previous) {
-        queryClient.setQueryData(['deals', 'board'], previous);
+        queryClient.setQueryData(["deals", "board"], previous);
       }
     }
   };
@@ -425,7 +545,7 @@ export function PipelinePage() {
         <button
           type="button"
           className="btn btn-primary"
-          onClick={() => setAddStage('New')}
+          onClick={() => setAddStage("New")}
         >
           <Plus size={15} />
           New deal
@@ -434,7 +554,14 @@ export function PipelinePage() {
 
       <div className="panel pipeline-summary-strip">
         <div>
-          <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--ink-muted)', marginBottom: 4 }}>
+          <div
+            style={{
+              fontSize: 12,
+              fontWeight: 600,
+              color: "var(--ink-muted)",
+              marginBottom: 4,
+            }}
+          >
             Open pipeline
           </div>
           <div
@@ -446,7 +573,14 @@ export function PipelinePage() {
           </div>
         </div>
         <div>
-          <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--ink-muted)', marginBottom: 4 }}>
+          <div
+            style={{
+              fontSize: 12,
+              fontWeight: 600,
+              color: "var(--ink-muted)",
+              marginBottom: 4,
+            }}
+          >
             Expected revenue
           </div>
           <div
@@ -458,7 +592,14 @@ export function PipelinePage() {
           </div>
         </div>
         <div>
-          <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--ink-muted)', marginBottom: 4 }}>
+          <div
+            style={{
+              fontSize: 12,
+              fontWeight: 600,
+              color: "var(--ink-muted)",
+              marginBottom: 4,
+            }}
+          >
             Open deals
           </div>
           <div
@@ -470,7 +611,14 @@ export function PipelinePage() {
           </div>
         </div>
         <div>
-          <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--ink-muted)', marginBottom: 6 }}>
+          <div
+            style={{
+              fontSize: 12,
+              fontWeight: 600,
+              color: "var(--ink-muted)",
+              marginBottom: 6,
+            }}
+          >
             Past expected close
           </div>
           {summary.late_deals_count > 0 ? (
@@ -505,7 +653,10 @@ export function PipelinePage() {
 
           <DragOverlay>
             {activeDeal ? (
-              <div className="pipeline-card" style={{ boxShadow: 'var(--shadow-modal)' }}>
+              <div
+                className="pipeline-card"
+                style={{ boxShadow: "var(--shadow-modal)" }}
+              >
                 <DealCardContent deal={activeDeal} isOverlay />
               </div>
             ) : null}

@@ -1,8 +1,8 @@
-import { useState, type FormEvent } from 'react';
-import { X } from 'lucide-react';
-import { api, extractFieldErrors } from '../api/client';
-import { useInvalidateCrm } from '../api/hooks';
-import { isValidHttpUrl } from '../lib/format';
+import { useState, type FormEvent } from "react";
+import { X } from "lucide-react";
+import { api, extractFieldErrors } from "../api/client";
+import { useInvalidateCrm } from "../api/hooks";
+import { isValidHttpUrl } from "../lib/format";
 
 export interface OrganizationModalInitial {
   id?: number;
@@ -10,6 +10,66 @@ export interface OrganizationModalInitial {
   website: string | null;
   industry: string | null;
   notes: string | null;
+}
+
+interface OrganizationFormState {
+  name: string;
+  website: string;
+  industry: string;
+  notes: string;
+}
+
+function buildInitialOrganizationForm(
+  initial?: OrganizationModalInitial | null,
+): OrganizationFormState {
+  return {
+    name: initial?.name ?? "",
+    website: initial?.website ?? "",
+    industry: initial?.industry ?? "",
+    notes: initial?.notes ?? "",
+  };
+}
+
+function validateOrganizationForm(
+  form: OrganizationFormState,
+): Record<string, string> {
+  const nextErrors: Record<string, string> = {};
+  if (!form.name.trim()) nextErrors.name = "Organization name is required";
+  if (!isValidHttpUrl(form.website)) {
+    nextErrors.website = "Enter a valid URL starting with http:// or https://";
+  }
+  return nextErrors;
+}
+
+function buildOrganizationPayload(form: OrganizationFormState) {
+  return {
+    name: form.name.trim(),
+    website: form.website.trim() || null,
+    industry: form.industry.trim() || null,
+    notes: form.notes.trim() || null,
+  };
+}
+
+function mapSubmitError(
+  err: unknown,
+  fallback: string,
+): Record<string, string> {
+  const serverErrors = extractFieldErrors(err);
+  if (Object.keys(serverErrors).length > 0) return serverErrors;
+  return { form: err instanceof Error ? err.message : fallback };
+}
+
+function fieldClass(base: string, error?: string): string {
+  return error ? `${base} is-invalid` : base;
+}
+
+function FieldError({ error }: { error?: string }) {
+  return error ? <span className="field-error">{error}</span> : null;
+}
+
+function getSubmitLabel(submitting: boolean, isEdit: boolean): string {
+  if (submitting) return "Saving...";
+  return isEdit ? "Save changes" : "Create organization";
 }
 
 export function OrganizationModal({
@@ -23,22 +83,24 @@ export function OrganizationModal({
 }) {
   const invalidate = useInvalidateCrm();
   const isEdit = Boolean(initial?.id);
-  const [name, setName] = useState(initial?.name ?? '');
-  const [website, setWebsite] = useState(initial?.website ?? '');
-  const [industry, setIndustry] = useState(initial?.industry ?? '');
-  const [notes, setNotes] = useState(initial?.notes ?? '');
+  const [form, setForm] = useState<OrganizationFormState>(() =>
+    buildInitialOrganizationForm(initial),
+  );
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
 
   if (!isOpen) return null;
 
+  const updateField = <K extends keyof OrganizationFormState>(
+    key: K,
+    value: OrganizationFormState[K],
+  ) => {
+    setForm((prev) => ({ ...prev, [key]: value }));
+  };
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    const nextErrors: Record<string, string> = {};
-    if (!name.trim()) nextErrors.name = 'Organization name is required';
-    if (!isValidHttpUrl(website)) {
-      nextErrors.website = 'Enter a valid URL starting with http:// or https://';
-    }
+    const nextErrors = validateOrganizationForm(form);
     if (Object.keys(nextErrors).length > 0) {
       setErrors(nextErrors);
       return;
@@ -47,12 +109,7 @@ export function OrganizationModal({
     setSubmitting(true);
     setErrors({});
     try {
-      const payload = {
-        name: name.trim(),
-        website: website.trim() || null,
-        industry: industry.trim() || null,
-        notes: notes.trim() || null,
-      };
+      const payload = buildOrganizationPayload(form);
       if (isEdit && initial?.id) {
         await api.updateOrganization(initial.id, payload);
       } else {
@@ -61,25 +118,30 @@ export function OrganizationModal({
       invalidate();
       onClose();
     } catch (err) {
-      const serverErrors = extractFieldErrors(err);
-      setErrors(
-        Object.keys(serverErrors).length > 0
-          ? serverErrors
-          : { form: err instanceof Error ? err.message : 'Unable to save organization' },
-      );
+      setErrors(mapSubmitError(err, "Unable to save organization"));
     } finally {
       setSubmitting(false);
     }
   };
 
   return (
-    <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="org-modal-title">
+    <div
+      className="modal-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="org-modal-title"
+    >
       <div className="modal-card">
         <div className="modal-header">
           <h2 id="org-modal-title" className="modal-title">
-            {isEdit ? 'Edit organization' : 'New organization'}
+            {isEdit ? "Edit organization" : "New organization"}
           </h2>
-          <button type="button" className="btn-ghost" aria-label="Close dialog" onClick={onClose}>
+          <button
+            type="button"
+            className="btn-ghost"
+            aria-label="Close dialog"
+            onClick={onClose}
+          >
             <X size={18} />
           </button>
         </div>
@@ -91,12 +153,12 @@ export function OrganizationModal({
             </label>
             <input
               id="org-name"
-              className={`field-input${errors.name ? ' is-invalid' : ''}`}
-              value={name}
-              onChange={(e) => setName(e.target.value)}
+              className={fieldClass("field-input", errors.name)}
+              value={form.name}
+              onChange={(e) => updateField("name", e.target.value)}
               placeholder="Acme Manufacturing"
             />
-            {errors.name ? <span className="field-error">{errors.name}</span> : null}
+            <FieldError error={errors.name} />
           </div>
 
           <div className="form-row-2">
@@ -106,12 +168,12 @@ export function OrganizationModal({
               </label>
               <input
                 id="org-industry"
-                className={`field-input${errors.industry ? ' is-invalid' : ''}`}
-                value={industry}
-                onChange={(e) => setIndustry(e.target.value)}
+                className={fieldClass("field-input", errors.industry)}
+                value={form.industry}
+                onChange={(e) => updateField("industry", e.target.value)}
                 placeholder="Manufacturing"
               />
-              {errors.industry ? <span className="field-error">{errors.industry}</span> : null}
+              <FieldError error={errors.industry} />
             </div>
 
             <div className="field-group">
@@ -120,12 +182,12 @@ export function OrganizationModal({
               </label>
               <input
                 id="org-website"
-                className={`field-input${errors.website ? ' is-invalid' : ''}`}
-                value={website}
-                onChange={(e) => setWebsite(e.target.value)}
+                className={fieldClass("field-input", errors.website)}
+                value={form.website}
+                onChange={(e) => updateField("website", e.target.value)}
                 placeholder="https://example.com"
               />
-              {errors.website ? <span className="field-error">{errors.website}</span> : null}
+              <FieldError error={errors.website} />
             </div>
           </div>
 
@@ -136,22 +198,33 @@ export function OrganizationModal({
             <textarea
               id="org-notes"
               rows={3}
-              className={`field-textarea${errors.notes ? ' is-invalid' : ''}`}
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
+              className={fieldClass("field-textarea", errors.notes)}
+              value={form.notes}
+              onChange={(e) => updateField("notes", e.target.value)}
               placeholder="Account background, key initiatives..."
             />
-            {errors.notes ? <span className="field-error">{errors.notes}</span> : null}
+            <FieldError error={errors.notes} />
           </div>
 
-          {errors.form ? <div className="field-error">{errors.form}</div> : null}
+          {errors.form ? (
+            <div className="field-error">{errors.form}</div>
+          ) : null}
 
           <div className="modal-actions">
-            <button type="button" className="btn btn-secondary" onClick={onClose} disabled={submitting}>
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={onClose}
+              disabled={submitting}
+            >
               Cancel
             </button>
-            <button type="submit" className="btn btn-primary" disabled={submitting}>
-              {submitting ? 'Saving...' : isEdit ? 'Save changes' : 'Create organization'}
+            <button
+              type="submit"
+              className="btn btn-primary"
+              disabled={submitting}
+            >
+              {getSubmitLabel(submitting, isEdit)}
             </button>
           </div>
         </form>

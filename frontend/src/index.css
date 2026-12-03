@@ -1,26 +1,27 @@
 :root {
-  --bg-canvas: #F0F4F5;
-  --bg-panel: #FFFFFF;
-  --bg-well: #F6F9FA;
-  --bg-well-hover: #EAF1F3;
-  --ink: #073B4C;
-  --ink-muted: #4D6F7A;
-  --sea-green: #06D6A0;
-  --sea-green-dark: #048A67;
-  --sea-green-tint: #E6FBF5;
-  --marigold: #FFC145;
-  --marigold-dark: #9A6B00;
-  --marigold-tint: #FFF6E0;
-  --coral: #F78C6B;
-  --coral-dark: #B54624;
-  --coral-tint: #FDECE6;
-  --cerulean: #118AB2;
-  --cerulean-tint: #E5F4F9;
-  --raspberry: #EF476F;
-  --raspberry-tint: #FDE9EE;
-  --slate: #5B7782;
-  --slate-tint: #E8EFF1;
-  --shadow-panel: 0 1px 3px rgba(7, 59, 76, 0.05), 0 8px 24px rgba(7, 59, 76, 0.04);
+  --bg-canvas: #f0f4f5;
+  --bg-panel: #ffffff;
+  --bg-well: #f6f9fa;
+  --bg-well-hover: #eaf1f3;
+  --ink: #073b4c;
+  --ink-muted: #4d6f7a;
+  --sea-green: #06d6a0;
+  --sea-green-dark: #048a67;
+  --sea-green-tint: #e6fbf5;
+  --marigold: #ffc145;
+  --marigold-dark: #9a6b00;
+  --marigold-tint: #fff6e0;
+  --coral: #f78c6b;
+  --coral-dark: #b54624;
+  --coral-tint: #fdece6;
+  --cerulean: #118ab2;
+  --cerulean-tint: #e5f4f9;
+  --raspberry: #ef476f;
+  --raspberry-tint: #fde9ee;
+  --slate: #5b7782;
+  --slate-tint: #e8eff1;
+  --shadow-panel:
+    0 1px 3px rgba(7, 59, 76, 0.05), 0 8px 24px rgba(7, 59, 76, 0.04);
   --shadow-modal: 0 18px 48px rgba(7, 59, 76, 0.18);
   --radius-panel: 14px;
   --radius-control: 10px;
@@ -36,7 +37,12 @@ body {
   padding: 0;
   background-color: var(--bg-canvas);
   color: var(--ink);
-  font-family: 'Instrument Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-family:
+    "Instrument Sans",
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    sans-serif;
   -webkit-font-smoothing: antialiased;
   line-height: 1.5;
 }
@@ -54,12 +60,12 @@ textarea {
 }
 
 .font-mono-num {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: "JetBrains Mono", monospace;
   font-variant-numeric: tabular-nums;
 }
 
 .font-serif-accent {
-  font-family: 'Instrument Serif', Georgia, serif;
+  font-family: "Instrument Serif", Georgia, serif;
 }
 
 /* App Layout */
@@ -116,7 +122,7 @@ textarea {
 .brand-tagline {
   padding: 0 10px;
   margin-top: -18px;
-  font-family: 'Instrument Serif', Georgia, serif;
+  font-family: "Instrument Serif", Georgia, serif;
   font-style: italic;
   font-size: 13.5px;
   color: var(--ink-muted);
@@ -157,7 +163,9 @@ textarea {
   color: var(--ink-muted);
   font-weight: 500;
   font-size: 14px;
-  transition: background-color 0.15s ease, color 0.15s ease;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
 }
 
 .nav-link:hover {
@@ -234,7 +242,9 @@ textarea {
   font-size: 13.5px;
   font-weight: 600;
   cursor: pointer;
-  transition: background-color 0.15s ease, transform 0.08s ease;
+  transition:
+    background-color 0.15s ease,
+    transform 0.08s ease;
 }
 
 .btn:disabled {
@@ -262,7 +272,7 @@ textarea {
 
 .btn-danger {
   background: var(--raspberry);
-  color: #FFFFFF;
+  color: #ffffff;
 }
 
 .btn-danger:hover:not(:disabled) {
@@ -322,12 +332,12 @@ textarea {
 
 .badge-late {
   background: var(--raspberry);
-  color: #FFFFFF;
+  color: #ffffff;
 }
 
 .badge-overdue {
   background: var(--raspberry);
-  color: #FFFFFF;
+  color: #ffffff;
 }
 
 .badge-due {
@@ -337,13 +347,13 @@ textarea {
 
 .badge-upcoming {
   background: var(--cerulean);
-  color: #FFFFFF;
+  color: #ffffff;
 }
 
 .btn-mark-done {
   background: var(--bg-panel);
   color: var(--ink);
-  border: 1px solid #DCE5E8;
+  border: 1px solid #dce5e8;
   padding: 6px 12px;
   font-size: 12.5px;
   font-weight: 600;
@@ -353,12 +363,14 @@ textarea {
   gap: 5px;
   cursor: pointer;
   flex-shrink: 0;
-  transition: background-color 0.15s ease, border-color 0.15s ease;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease;
 }
 
 .btn-mark-done:hover:not(:disabled) {
   background: var(--bg-well);
-  border-color: #C4D4D9;
+  border-color: #c4d4d9;
 }
 
 .btn-mark-done:disabled {
@@ -397,8 +409,8 @@ textarea {
   width: 100%;
   padding: 9px 12px;
   border-radius: 9px;
-  border: 1.5px solid #DCE5E8;
-  background: #FFFFFF;
+  border: 1.5px solid #dce5e8;
+  background: #ffffff;
   color: var(--ink);
   font-size: 14px;
   outline: none;
@@ -444,7 +456,7 @@ textarea {
   width: 100%;
   padding: 8px 12px 8px 34px;
   border-radius: 9px;
-  border: 1.5px solid #DCE5E8;
+  border: 1.5px solid #dce5e8;
   background: var(--bg-well);
   color: var(--ink);
   font-size: 13.5px;
@@ -452,7 +464,7 @@ textarea {
 }
 
 .search-box input:focus {
-  background: #FFFFFF;
+  background: #ffffff;
   border-color: var(--cerulean);
 }
 
@@ -600,7 +612,7 @@ textarea {
 }
 
 .filter-tab.active {
-  background: #FFFFFF;
+  background: #ffffff;
   color: var(--ink);
   box-shadow: 0 1px 3px rgba(7, 59, 76, 0.08);
 }
@@ -759,7 +771,7 @@ textarea {
 }
 
 .pipeline-column.is-over {
-  background: #E1EEF2;
+  background: #e1eef2;
 }
 
 .pipeline-col-header {
@@ -790,8 +802,10 @@ textarea {
 }
 
 .pipeline-card.is-late {
-  background: #FFF7F9;
-  box-shadow: 0 0 0 1px rgba(239, 71, 111, 0.28), 0 2px 6px rgba(239, 71, 111, 0.06);
+  background: #fff7f9;
+  box-shadow:
+    0 0 0 1px rgba(239, 71, 111, 0.28),
+    0 2px 6px rgba(239, 71, 111, 0.06);
 }
 
 .pipeline-prob-track {

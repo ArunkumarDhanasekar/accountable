@@ -30,6 +30,17 @@ The Accountable MVP Sales CRM is implemented and verified.
    ```bash
    npm test
    ```
+4. **Run all quality, type, security, and test checks (with >= 80% unit coverage):**
+   ```bash
+   npm run check
+   ```
+   Use `npm run check:quick` to skip E2E tests, and `npm run format` to auto-format frontend and backend files.
+
+## Automated Quality & Security Checks
+
+- **Frontend:** Prettier, ESLint (`@eslint/js`, `typescript-eslint`, `eslint-plugin-react-hooks`, `eslint-plugin-jsx-a11y`, `complexity` <= 15), `tsc --noEmit`, and Vitest with `@vitest/coverage-v8` (>= 80% thresholds; 72 tests across 7 files).
+- **Backend:** `ruff format`, `ruff check` (including `C901` max complexity 15), `ty check`, and `pytest` with `pytest-cov` (`--cov-fail-under=80`).
+- **Repo:** `gitleaks detect --no-git --redact` with `.gitleaks.toml` allowing the git-ignored `.env`.
 
 ## Review Findings (`mvp` vs `main`)
 

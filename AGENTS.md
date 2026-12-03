@@ -21,3 +21,11 @@ npm test
 ```
 
 `npm test` chains `test:backend`, `test:frontend`, and `test:e2e` with `&&` and fails if any suite fails.
+
+Run all checks (formatting, linting, complexity, typechecking, secret scanning, and `npm test` with >= 80% unit test coverage) with:
+
+```bash
+npm run check
+```
+
+Run the same checks without E2E tests via `npm run check:quick`, and fix formatting with `npm run format`.

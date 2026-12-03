@@ -1,4 +1,9 @@
-import type { ActivityType, ContactStatus, DealStage, UserActivityType } from '../lib/format';
+import type {
+  ActivityType,
+  ContactStatus,
+  DealStage,
+  UserActivityType,
+} from "../lib/format";
 
 export interface OrganizationSummary {
   id: number;
@@ -62,20 +67,29 @@ export interface ActivityItem {
   days_until_due?: number;
 }
 
-export interface OrganizationDetail extends Omit<OrganizationSummary, 'contacts_count' | 'open_deals_count' | 'open_pipeline_usd'> {
+export interface OrganizationDetail extends Omit<
+  OrganizationSummary,
+  "contacts_count" | "open_deals_count" | "open_pipeline_usd"
+> {
   contacts: ContactItem[];
   deals: DealItem[];
   timeline: ActivityItem[];
 }
 
 export interface ContactDetail extends ContactItem {
-  organization: Omit<OrganizationSummary, 'contacts_count' | 'open_deals_count' | 'open_pipeline_usd'> | null;
+  organization: Omit<
+    OrganizationSummary,
+    "contacts_count" | "open_deals_count" | "open_pipeline_usd"
+  > | null;
   deals: DealItem[];
   timeline: ActivityItem[];
 }
 
 export interface DealDetail extends DealItem {
-  organization: Omit<OrganizationSummary, 'contacts_count' | 'open_deals_count' | 'open_pipeline_usd'>;
+  organization: Omit<
+    OrganizationSummary,
+    "contacts_count" | "open_deals_count" | "open_pipeline_usd"
+  >;
   contact: ContactItem | null;
   timeline: ActivityItem[];
 }
@@ -123,7 +137,7 @@ export class ApiValidationError extends Error {
 
   constructor(message: string, fieldErrors: Record<string, string> = {}) {
     super(message);
-    this.name = 'ApiValidationError';
+    this.name = "ApiValidationError";
     this.fieldErrors = fieldErrors;
   }
 }
@@ -138,7 +152,7 @@ export function extractFieldErrors(err: unknown): Record<string, string> {
 async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, {
     headers: {
-      'Content-Type': 'application/json',
+      "Content-Type": "application/json",
       ...(init?.headers ?? {}),
     },
     ...init,
@@ -149,10 +163,10 @@ async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
     let fieldErrors: Record<string, string> = {};
     try {
       const body = await res.json();
-      if (typeof body?.detail === 'string') {
+      if (typeof body?.detail === "string") {
         detail = body.detail;
       }
-      if (body?.field_errors && typeof body.field_errors === 'object') {
+      if (body?.field_errors && typeof body.field_errors === "object") {
         fieldErrors = body.field_errors as Record<string, string>;
       }
     } catch {
@@ -169,32 +183,55 @@ async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
 
 export const api = {
   getDashboard: (today: string) =>
-    requestJson<DashboardResponse>(`/api/dashboard?today=${encodeURIComponent(today)}`),
+    requestJson<DashboardResponse>(
+      `/api/dashboard?today=${encodeURIComponent(today)}`,
+    ),
 
   // Organizations
-  listOrganizations: () => requestJson<OrganizationSummary[]>('/api/organizations'),
-  getOrganization: (id: number) => requestJson<OrganizationDetail>(`/api/organizations/${id}`),
+  listOrganizations: () =>
+    requestJson<OrganizationSummary[]>("/api/organizations"),
+  getOrganization: (id: number) =>
+    requestJson<OrganizationDetail>(`/api/organizations/${id}`),
   createOrganization: (payload: {
     name: string;
     website?: string | null;
     industry?: string | null;
     notes?: string | null;
-  }) => requestJson<OrganizationSummary>('/api/organizations', { method: 'POST', body: JSON.stringify(payload) }),
+  }) =>
+    requestJson<OrganizationSummary>("/api/organizations", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
   updateOrganization: (
     id: number,
-    payload: { name: string; website?: string | null; industry?: string | null; notes?: string | null },
-  ) => requestJson<OrganizationSummary>(`/api/organizations/${id}`, { method: 'PUT', body: JSON.stringify(payload) }),
+    payload: {
+      name: string;
+      website?: string | null;
+      industry?: string | null;
+      notes?: string | null;
+    },
+  ) =>
+    requestJson<OrganizationSummary>(`/api/organizations/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    }),
   getOrganizationDeleteImpact: (id: number) =>
-    requestJson<{ contacts_count: number; deals_count: number; activities_count: number }>(
-      `/api/organizations/${id}/delete-impact`,
-    ),
+    requestJson<{
+      contacts_count: number;
+      deals_count: number;
+      activities_count: number;
+    }>(`/api/organizations/${id}/delete-impact`),
   deleteOrganization: (id: number) =>
-    requestJson<{ deleted: boolean }>(`/api/organizations/${id}`, { method: 'DELETE' }),
+    requestJson<{ deleted: boolean }>(`/api/organizations/${id}`, {
+      method: "DELETE",
+    }),
 
   // Contacts
-  listContacts: (status?: ContactStatus | 'all') =>
+  listContacts: (status?: ContactStatus | "all") =>
     requestJson<ContactItem[]>(
-      status && status !== 'all' ? `/api/contacts?status=${encodeURIComponent(status)}` : '/api/contacts',
+      status && status !== "all"
+        ? `/api/contacts?status=${encodeURIComponent(status)}`
+        : "/api/contacts",
     ),
   getContact: (id: number) => requestJson<ContactDetail>(`/api/contacts/${id}`),
   createContact: (payload: {
@@ -204,7 +241,11 @@ export const api = {
     phone?: string | null;
     job_title?: string | null;
     organization_id?: number | null;
-  }) => requestJson<ContactItem>('/api/contacts', { method: 'POST', body: JSON.stringify(payload) }),
+  }) =>
+    requestJson<ContactItem>("/api/contacts", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
   updateContact: (
     id: number,
     payload: {
@@ -215,16 +256,22 @@ export const api = {
       job_title?: string | null;
       organization_id?: number | null;
     },
-  ) => requestJson<ContactItem>(`/api/contacts/${id}`, { method: 'PUT', body: JSON.stringify(payload) }),
+  ) =>
+    requestJson<ContactItem>(`/api/contacts/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    }),
   getContactDeleteImpact: (id: number) =>
     requestJson<{ deals_unlinked_count: number; activities_count: number }>(
       `/api/contacts/${id}/delete-impact`,
     ),
   deleteContact: (id: number) =>
-    requestJson<{ deleted: boolean }>(`/api/contacts/${id}`, { method: 'DELETE' }),
+    requestJson<{ deleted: boolean }>(`/api/contacts/${id}`, {
+      method: "DELETE",
+    }),
 
   // Deals
-  listDeals: (view: 'table' | 'board' = 'table') =>
+  listDeals: (view: "table" | "board" = "table") =>
     requestJson<DealsListResponse>(`/api/deals?view=${view}`),
   getDeal: (id: number) => requestJson<DealDetail>(`/api/deals/${id}`),
   createDeal: (payload: {
@@ -236,7 +283,11 @@ export const api = {
     probability?: number;
     close_date?: string | null;
     today?: string;
-  }) => requestJson<DealItem>('/api/deals', { method: 'POST', body: JSON.stringify(payload) }),
+  }) =>
+    requestJson<DealItem>("/api/deals", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
   updateDeal: (
     id: number,
     payload: {
@@ -249,16 +300,26 @@ export const api = {
       close_date?: string | null;
       today?: string;
     },
-  ) => requestJson<DealItem>(`/api/deals/${id}`, { method: 'PUT', body: JSON.stringify(payload) }),
-  moveDeal: (id: number, payload: { stage: DealStage; target_index: number; today?: string }) =>
-    requestJson<{ deal: DealItem; board: DealsListResponse }>(`/api/deals/${id}/move`, {
-      method: 'POST',
+  ) =>
+    requestJson<DealItem>(`/api/deals/${id}`, {
+      method: "PUT",
       body: JSON.stringify(payload),
     }),
+  moveDeal: (
+    id: number,
+    payload: { stage: DealStage; target_index: number; today?: string },
+  ) =>
+    requestJson<{ deal: DealItem; board: DealsListResponse }>(
+      `/api/deals/${id}/move`,
+      {
+        method: "POST",
+        body: JSON.stringify(payload),
+      },
+    ),
   getDealDeleteImpact: (id: number) =>
     requestJson<{ activities_count: number }>(`/api/deals/${id}/delete-impact`),
   deleteDeal: (id: number) =>
-    requestJson<{ deleted: boolean }>(`/api/deals/${id}`, { method: 'DELETE' }),
+    requestJson<{ deleted: boolean }>(`/api/deals/${id}`, { method: "DELETE" }),
 
   // Activities
   createActivity: (payload: {
@@ -269,7 +330,11 @@ export const api = {
     occurred_at?: string | null;
     follow_up_date?: string | null;
     follow_up_done?: boolean;
-  }) => requestJson<ActivityItem>('/api/activities', { method: 'POST', body: JSON.stringify(payload) }),
+  }) =>
+    requestJson<ActivityItem>("/api/activities", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
   updateActivity: (
     id: number,
     payload: {
@@ -281,12 +346,18 @@ export const api = {
       follow_up_date?: string | null;
       follow_up_done?: boolean;
     },
-  ) => requestJson<ActivityItem>(`/api/activities/${id}`, { method: 'PUT', body: JSON.stringify(payload) }),
+  ) =>
+    requestJson<ActivityItem>(`/api/activities/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    }),
   toggleFollowUp: (id: number, follow_up_done: boolean) =>
     requestJson<ActivityItem>(`/api/activities/${id}/follow-up`, {
-      method: 'PATCH',
+      method: "PATCH",
       body: JSON.stringify({ follow_up_done }),
     }),
   deleteActivity: (id: number) =>
-    requestJson<{ deleted: boolean }>(`/api/activities/${id}`, { method: 'DELETE' }),
+    requestJson<{ deleted: boolean }>(`/api/activities/${id}`, {
+      method: "DELETE",
+    }),
 };

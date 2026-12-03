@@ -1,7 +1,9 @@
 from fastapi.testclient import TestClient
 
 
-def test_deal_stage_probability_auto_close_date_and_stage_change_entry(client: TestClient) -> None:
+def test_deal_stage_probability_auto_close_date_and_stage_change_entry(
+    client: TestClient,
+) -> None:
     org_id = client.get("/api/organizations").json()[0]["id"]
 
     # Create deal in Proposal without explicit probability -> defaults to 50%

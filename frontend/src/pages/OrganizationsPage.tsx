@@ -1,13 +1,16 @@
-import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
-import type { ColumnDef } from '@tanstack/react-table';
-import { ExternalLink, Pencil, Plus, Trash2 } from 'lucide-react';
-import { api, type OrganizationSummary } from '../api/client';
-import { useInvalidateCrm, useOrganizations } from '../api/hooks';
-import { ConfirmDeleteModal } from '../components/ConfirmDeleteModal';
-import { DataTable } from '../components/DataTable';
-import { OrganizationModal, type OrganizationModalInitial } from '../components/OrganizationModal';
-import { formatUsd, isValidHttpUrl } from '../lib/format';
+import { useMemo, useState } from "react";
+import { Link } from "react-router-dom";
+import type { ColumnDef } from "@tanstack/react-table";
+import { ExternalLink, Pencil, Plus, Trash2 } from "lucide-react";
+import { api, type OrganizationSummary } from "../api/client";
+import { useInvalidateCrm, useOrganizations } from "../api/hooks";
+import { ConfirmDeleteModal } from "../components/ConfirmDeleteModal";
+import { DataTable } from "../components/DataTable";
+import {
+  OrganizationModal,
+  type OrganizationModalInitial,
+} from "../components/OrganizationModal";
+import { formatUsd, isValidHttpUrl } from "../lib/format";
 
 export function OrganizationsPage() {
   const { data: organizations = [], isLoading } = useOrganizations();
@@ -17,7 +20,11 @@ export function OrganizationsPage() {
   const [editing, setEditing] = useState<OrganizationModalInitial | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<{
     org: OrganizationSummary;
-    impact: { contacts_count: number; deals_count: number; activities_count: number };
+    impact: {
+      contacts_count: number;
+      deals_count: number;
+      activities_count: number;
+    };
   } | null>(null);
   const [deleting, setDeleting] = useState(false);
 
@@ -55,8 +62,8 @@ export function OrganizationsPage() {
   const columns = useMemo<ColumnDef<OrganizationSummary, unknown>[]>(
     () => [
       {
-        accessorKey: 'name',
-        header: 'Organization',
+        accessorKey: "name",
+        header: "Organization",
         cell: ({ row }) => (
           <Link to={`/organizations/${row.original.id}`} className="table-link">
             {row.original.name}
@@ -64,43 +71,52 @@ export function OrganizationsPage() {
         ),
       },
       {
-        accessorKey: 'industry',
-        header: 'Industry',
-        cell: ({ row }) => row.original.industry || '—',
+        accessorKey: "industry",
+        header: "Industry",
+        cell: ({ row }) => row.original.industry || "—",
       },
       {
-        accessorKey: 'website',
-        header: 'Website',
+        accessorKey: "website",
+        header: "Website",
         cell: ({ row }) =>
           row.original.website && isValidHttpUrl(row.original.website) ? (
             <a
               href={row.original.website}
               target="_blank"
               rel="noopener noreferrer"
-              style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: 'var(--cerulean)' }}
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 4,
+                color: "var(--cerulean)",
+              }}
             >
-              {row.original.website.replace(/^https?:\/\//, '')}
+              {row.original.website.replace(/^https?:\/\//, "")}
               <ExternalLink size={12} />
             </a>
           ) : row.original.website ? (
             <span>{row.original.website}</span>
           ) : (
-            '—'
+            "—"
           ),
       },
       {
-        accessorKey: 'contacts_count',
-        header: 'Contacts',
-        cell: ({ row }) => <span className="font-mono-num">{row.original.contacts_count}</span>,
+        accessorKey: "contacts_count",
+        header: "Contacts",
+        cell: ({ row }) => (
+          <span className="font-mono-num">{row.original.contacts_count}</span>
+        ),
       },
       {
-        accessorKey: 'open_deals_count',
-        header: 'Open Deals',
-        cell: ({ row }) => <span className="font-mono-num">{row.original.open_deals_count}</span>,
+        accessorKey: "open_deals_count",
+        header: "Open Deals",
+        cell: ({ row }) => (
+          <span className="font-mono-num">{row.original.open_deals_count}</span>
+        ),
       },
       {
-        accessorKey: 'open_pipeline_usd',
-        header: 'Open Pipeline',
+        accessorKey: "open_pipeline_usd",
+        header: "Open Pipeline",
         cell: ({ row }) => (
           <span className="font-mono-num" style={{ fontWeight: 600 }}>
             {formatUsd(row.original.open_pipeline_usd)}
@@ -108,11 +124,11 @@ export function OrganizationsPage() {
         ),
       },
       {
-        id: 'actions',
-        header: '',
+        id: "actions",
+        header: "",
         enableSorting: false,
         cell: ({ row }) => (
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 4 }}>
+          <div style={{ display: "flex", justifyContent: "flex-end", gap: 4 }}>
             <button
               type="button"
               className="btn-ghost"
@@ -141,7 +157,9 @@ export function OrganizationsPage() {
       <div className="page-header">
         <div>
           <h1 className="page-title">Organizations</h1>
-          <p className="page-subtitle">Companies you do business with and their active pipeline.</p>
+          <p className="page-subtitle">
+            Companies you do business with and their active pipeline.
+          </p>
         </div>
         <button type="button" className="btn btn-primary" onClick={openCreate}>
           <Plus size={16} />
@@ -151,13 +169,15 @@ export function OrganizationsPage() {
 
       <div className="panel">
         {isLoading ? (
-          <div style={{ padding: 24, color: 'var(--ink-muted)' }}>Loading organizations...</div>
+          <div style={{ padding: 24, color: "var(--ink-muted)" }}>
+            Loading organizations...
+          </div>
         ) : (
           <DataTable
             data={organizations}
             columns={columns}
             searchPlaceholder="Search organizations by name, industry, or website..."
-            initialSorting={[{ id: 'name', desc: false }]}
+            initialSorting={[{ id: "name", desc: false }]}
             emptyTitle="No organizations yet"
             emptyDescription="Add your first customer or prospect company to start tracking contacts and deals."
             emptyActionLabel="Add organization"
@@ -180,7 +200,7 @@ export function OrganizationsPage() {
         message={
           deleteTarget
             ? `Delete "${deleteTarget.org.name}"? This action cannot be undone.`
-            : ''
+            : ""
         }
         impactLines={
           deleteTarget

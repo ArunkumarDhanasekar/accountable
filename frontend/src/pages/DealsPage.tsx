@@ -1,17 +1,17 @@
-import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
-import type { ColumnDef } from '@tanstack/react-table';
-import { Pencil, Plus, Trash2 } from 'lucide-react';
-import { api, type DealItem } from '../api/client';
-import { useDeals, useInvalidateCrm } from '../api/hooks';
-import { ConfirmDeleteModal } from '../components/ConfirmDeleteModal';
-import { DataTable } from '../components/DataTable';
-import { DealModal, type DealModalInitial } from '../components/DealModal';
-import { StageBadge } from '../components/StageBadge';
-import { formatUsd, isDealLate } from '../lib/format';
+import { useMemo, useState } from "react";
+import { Link } from "react-router-dom";
+import type { ColumnDef } from "@tanstack/react-table";
+import { Pencil, Plus, Trash2 } from "lucide-react";
+import { api, type DealItem } from "../api/client";
+import { useDeals, useInvalidateCrm } from "../api/hooks";
+import { ConfirmDeleteModal } from "../components/ConfirmDeleteModal";
+import { DataTable } from "../components/DataTable";
+import { DealModal, type DealModalInitial } from "../components/DealModal";
+import { StageBadge } from "../components/StageBadge";
+import { formatUsd, isDealLate } from "../lib/format";
 
 export function DealsPage() {
-  const { data, isLoading } = useDeals('table');
+  const { data, isLoading } = useDeals("table");
   const deals = data?.deals ?? [];
   const invalidate = useInvalidateCrm();
 
@@ -57,8 +57,8 @@ export function DealsPage() {
   const columns = useMemo<ColumnDef<DealItem, unknown>[]>(
     () => [
       {
-        accessorKey: 'name',
-        header: 'Deal',
+        accessorKey: "name",
+        header: "Deal",
         cell: ({ row }) => (
           <Link to={`/deals/${row.original.id}`} className="table-link">
             {row.original.name}
@@ -66,35 +66,41 @@ export function DealsPage() {
         ),
       },
       {
-        accessorKey: 'organization_name',
-        header: 'Organization',
+        accessorKey: "organization_name",
+        header: "Organization",
         cell: ({ row }) => (
-          <Link to={`/organizations/${row.original.organization_id}`} className="table-link">
+          <Link
+            to={`/organizations/${row.original.organization_id}`}
+            className="table-link"
+          >
             {row.original.organization_name}
           </Link>
         ),
       },
       {
-        accessorFn: (row) => row.contact_name || '',
-        id: 'contact_name',
-        header: 'Main Contact',
+        accessorFn: (row) => row.contact_name || "",
+        id: "contact_name",
+        header: "Main Contact",
         cell: ({ row }) =>
           row.original.contact_id && row.original.contact_name ? (
-            <Link to={`/contacts/${row.original.contact_id}`} className="table-link">
+            <Link
+              to={`/contacts/${row.original.contact_id}`}
+              className="table-link"
+            >
               {row.original.contact_name}
             </Link>
           ) : (
-            '—'
+            "—"
           ),
       },
       {
-        accessorKey: 'stage',
-        header: 'Stage',
+        accessorKey: "stage",
+        header: "Stage",
         cell: ({ row }) => <StageBadge stage={row.original.stage} />,
       },
       {
-        accessorKey: 'value_usd',
-        header: 'Value',
+        accessorKey: "value_usd",
+        header: "Value",
         cell: ({ row }) => (
           <span className="font-mono-num" style={{ fontWeight: 600 }}>
             {formatUsd(row.original.value_usd)}
@@ -102,30 +108,35 @@ export function DealsPage() {
         ),
       },
       {
-        accessorKey: 'probability',
-        header: 'Prob.',
-        cell: ({ row }) => <span className="font-mono-num">{row.original.probability}%</span>,
+        accessorKey: "probability",
+        header: "Prob.",
+        cell: ({ row }) => (
+          <span className="font-mono-num">{row.original.probability}%</span>
+        ),
       },
       {
-        accessorFn: (row) => row.close_date || '',
-        id: 'close_date',
-        header: 'Close date',
+        accessorFn: (row) => row.close_date || "",
+        id: "close_date",
+        header: "Close date",
         cell: ({ row }) => {
           const late = isDealLate(row.original.stage, row.original.close_date);
           return (
-            <span className="font-mono-num" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-              {row.original.close_date || '—'}
+            <span
+              className="font-mono-num"
+              style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
+            >
+              {row.original.close_date || "—"}
               {late ? <span className="badge badge-late">Late</span> : null}
             </span>
           );
         },
       },
       {
-        id: 'actions',
-        header: '',
+        id: "actions",
+        header: "",
         enableSorting: false,
         cell: ({ row }) => (
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 4 }}>
+          <div style={{ display: "flex", justifyContent: "flex-end", gap: 4 }}>
             <button
               type="button"
               className="btn-ghost"
@@ -154,7 +165,9 @@ export function DealsPage() {
       <div className="page-header">
         <div>
           <h1 className="page-title">Deals</h1>
-          <p className="page-subtitle">Potential sales, stages, values, and expected close dates.</p>
+          <p className="page-subtitle">
+            Potential sales, stages, values, and expected close dates.
+          </p>
         </div>
         <button type="button" className="btn btn-primary" onClick={openCreate}>
           <Plus size={16} />
@@ -164,7 +177,9 @@ export function DealsPage() {
 
       <div className="panel">
         {isLoading ? (
-          <div style={{ padding: 24, color: 'var(--ink-muted)' }}>Loading deals...</div>
+          <div style={{ padding: 24, color: "var(--ink-muted)" }}>
+            Loading deals...
+          </div>
         ) : (
           <DataTable
             data={deals}
@@ -179,7 +194,11 @@ export function DealsPage() {
       </div>
 
       {modalOpen ? (
-        <DealModal isOpen={modalOpen} initial={editing} onClose={() => setModalOpen(false)} />
+        <DealModal
+          isOpen={modalOpen}
+          initial={editing}
+          onClose={() => setModalOpen(false)}
+        />
       ) : null}
 
       <ConfirmDeleteModal
@@ -188,11 +207,13 @@ export function DealsPage() {
         message={
           deleteTarget
             ? `Delete "${deleteTarget.deal.name}"? This action cannot be undone.`
-            : ''
+            : ""
         }
         impactLines={
           deleteTarget
-            ? [`${deleteTarget.impact.activities_count} deal activity record(s) will be deleted`]
+            ? [
+                `${deleteTarget.impact.activities_count} deal activity record(s) will be deleted`,
+              ]
             : []
         }
         isPending={deleting}

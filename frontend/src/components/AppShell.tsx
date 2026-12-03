@@ -1,24 +1,24 @@
-import type { ReactNode } from 'react';
-import { NavLink, useLocation } from 'react-router-dom';
+import type { ReactNode } from "react";
+import { NavLink, useLocation } from "react-router-dom";
 import {
   Building2,
   Handshake,
   Kanban,
   LayoutDashboard,
   Users,
-} from 'lucide-react';
+} from "lucide-react";
 
 const NAV_ITEMS = [
-  { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
-  { to: '/organizations', label: 'Organizations', icon: Building2, end: false },
-  { to: '/contacts', label: 'Contacts', icon: Users, end: false },
-  { to: '/deals', label: 'Deals', icon: Handshake, end: false },
-  { to: '/pipeline', label: 'Pipeline', icon: Kanban, end: false },
+  { to: "/", label: "Dashboard", icon: LayoutDashboard, end: true },
+  { to: "/organizations", label: "Organizations", icon: Building2, end: false },
+  { to: "/contacts", label: "Contacts", icon: Users, end: false },
+  { to: "/deals", label: "Deals", icon: Handshake, end: false },
+  { to: "/pipeline", label: "Pipeline", icon: Kanban, end: false },
 ];
 
 export function AppShell({ children }: { children: ReactNode }) {
   const { pathname } = useLocation();
-  const isPipeline = pathname.startsWith('/pipeline');
+  const isPipeline = pathname.startsWith("/pipeline");
 
   return (
     <div className="app-shell">
@@ -37,7 +37,9 @@ export function AppShell({ children }: { children: ReactNode }) {
               key={to}
               to={to}
               end={end}
-              className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}
+              className={({ isActive }) =>
+                `nav-link${isActive ? " active" : ""}`
+              }
             >
               <Icon size={17} />
               <span>{label}</span>
@@ -47,12 +49,12 @@ export function AppShell({ children }: { children: ReactNode }) {
 
         <div className="sidebar-footer">
           <div className="sidebar-footer-title">
-            {isPipeline ? 'Live totals' : 'Local workspace'}
+            {isPipeline ? "Live totals" : "Local workspace"}
           </div>
           <div className="sidebar-footer-text">
             {isPipeline
-              ? 'Moving a deal updates its close probability and recalculates open pipeline instantly.'
-              : 'Changes save automatically to your local SQLite sales ledger.'}
+              ? "Moving a deal updates its close probability and recalculates open pipeline instantly."
+              : "Changes save automatically to your local SQLite sales ledger."}
           </div>
         </div>
       </aside>

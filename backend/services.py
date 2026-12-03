@@ -1,3 +1,4 @@
+from collections.abc import Sequence
 from datetime import date, datetime, timedelta
 from typing import Any
 
@@ -5,7 +6,6 @@ from sqlalchemy import Connection, and_, delete, func, or_, select, update
 
 from backend.db import activities, contacts, deals, organizations
 from backend.schemas import (
-    DEAL_STAGES,
     OPEN_STAGES,
     STAGE_DEFAULT_PROBABILITY,
     ActivityCreate,
@@ -36,6 +36,11 @@ def _now() -> datetime:
     return datetime.now().replace(microsecond=0)
 
 
+def _inserted_id(res: Any) -> int:
+    assert res.inserted_primary_key is not None
+    return int(res.inserted_primary_key[0])
+
+
 def _iso_dt(dt: datetime | None) -> str | None:
     return dt.isoformat() if dt is not None else None
 
@@ -56,7 +61,9 @@ def _serialize_org(row: Any) -> dict[str, Any]:
     }
 
 
-def _serialize_contact(row: Any, organization_name: str | None = None) -> dict[str, Any]:
+def _serialize_contact(
+    row: Any, organization_name: str | None = None
+) -> dict[str, Any]:
     return {
         "id": row.id,
         "organization_id": row.organization_id,
@@ -94,7 +101,7 @@ def _serialize_deal(
     }
 
 
-def _enrich_activities(conn: Connection, rows: list[Any]) -> list[dict[str, Any]]:
+def _enrich_activities(conn: Connection, rows: Sequence[Any]) -> list[dict[str, Any]]:
     if not rows:
         return []
 
@@ -111,20 +118,28 @@ def _enrich_activities(conn: Connection, rows: list[Any]) -> list[dict[str, Any]
         for d in conn.execute(select(deals).where(deals.c.id.in_(deal_ids))):
             deal_map[d.id] = d
 
-    org_ids = {c.organization_id for c in contact_map.values() if c.organization_id is not None} | {
-        d.organization_id for d in deal_map.values()
-    }
+    org_ids = {
+        c.organization_id for c in contact_map.values() if c.organization_id is not None
+    } | {d.organization_id for d in deal_map.values()}
     org_map: dict[int, str] = {}
     if org_ids:
-        for o in conn.execute(select(organizations.c.id, organizations.c.name).where(organizations.c.id.in_(org_ids))):
+        for o in conn.execute(
+            select(organizations.c.id, organizations.c.name).where(
+                organizations.c.id.in_(org_ids)
+            )
+        ):
             org_map[o.id] = o.name
 
     result: list[dict[str, Any]] = []
     for r in rows:
-        contact_row = contact_map.get(r.contact_id) if r.contact_id is not None else None
+        contact_row = (
+            contact_map.get(r.contact_id) if r.contact_id is not None else None
+        )
         deal_row = deal_map.get(r.deal_id) if r.deal_id is not None else None
-        org_id = deal_row.organization_id if deal_row is not None else (
-            contact_row.organization_id if contact_row is not None else None
+        org_id = (
+            deal_row.organization_id
+            if deal_row is not None
+            else (contact_row.organization_id if contact_row is not None else None)
         )
         result.append(
             {
@@ -135,7 +150,9 @@ def _enrich_activities(conn: Connection, rows: list[Any]) -> list[dict[str, Any]
                 "deal_id": r.deal_id,
                 "deal_name": deal_row.name if deal_row is not None else None,
                 "organization_id": org_id,
-                "organization_name": org_map.get(org_id) if org_id is not None else None,
+                "organization_name": org_map.get(org_id)
+                if org_id is not None
+                else None,
                 "description": r.description,
                 "occurred_at": _iso_dt(r.occurred_at),
                 "follow_up_date": _iso_date(r.follow_up_date),
@@ -148,7 +165,9 @@ def _enrich_activities(conn: Connection, rows: list[Any]) -> list[dict[str, Any]
 
 
 def _require_org(conn: Connection, org_id: int) -> Any:
-    row = conn.execute(select(organizations).where(organizations.c.id == org_id)).first()
+    row = conn.execute(
+        select(organizations).where(organizations.c.id == org_id)
+    ).first()
     if row is None:
         raise NotFoundError("Organization not found")
     return row
@@ -181,7 +200,11 @@ def _require_activity(conn: Connection, activity_id: int) -> Any:
 
 
 def list_organizations(conn: Connection) -> list[dict[str, Any]]:
-    org_rows = conn.execute(select(organizations).order_by(func.lower(organizations.c.name), organizations.c.id)).all()
+    org_rows = conn.execute(
+        select(organizations).order_by(
+            func.lower(organizations.c.name), organizations.c.id
+        )
+    ).all()
     contact_counts = dict(
         conn.execute(
             select(contacts.c.organization_id, func.count(contacts.c.id))
@@ -225,7 +248,7 @@ def create_organization(conn: Connection, data: OrganizationCreate) -> dict[str,
             updated_at=now,
         )
     )
-    row = _require_org(conn, res.inserted_primary_key[0])
+    row = _require_org(conn, _inserted_id(res))
     payload = _serialize_org(row)
     payload["contacts_count"] = 0
     payload["open_deals_count"] = 0
@@ -236,12 +259,16 @@ def create_organization(conn: Connection, data: OrganizationCreate) -> dict[str,
 def get_organization(conn: Connection, org_id: int) -> dict[str, Any]:
     org = _require_org(conn, org_id)
     contact_rows = conn.execute(
-        select(contacts).where(contacts.c.organization_id == org_id).order_by(func.lower(contacts.c.name))
+        select(contacts)
+        .where(contacts.c.organization_id == org_id)
+        .order_by(func.lower(contacts.c.name))
     ).all()
     contact_name_map = {c.id: c.name for c in contact_rows}
 
     deal_rows = conn.execute(
-        select(deals).where(deals.c.organization_id == org_id).order_by(deals.c.updated_at.desc(), deals.c.id.desc())
+        select(deals)
+        .where(deals.c.organization_id == org_id)
+        .order_by(deals.c.updated_at.desc(), deals.c.id.desc())
     ).all()
 
     contact_ids = [c.id for c in contact_rows]
@@ -253,7 +280,7 @@ def get_organization(conn: Connection, org_id: int) -> dict[str, Any]:
     if deal_ids:
         conditions.append(activities.c.deal_id.in_(deal_ids))
 
-    timeline_rows: list[Any] = []
+    timeline_rows: Sequence[Any] = []
     if conditions:
         timeline_rows = conn.execute(
             select(activities)
@@ -264,14 +291,18 @@ def get_organization(conn: Connection, org_id: int) -> dict[str, Any]:
     payload = _serialize_org(org)
     payload["contacts"] = [_serialize_contact(c, org.name) for c in contact_rows]
     payload["deals"] = [
-        _serialize_deal(d, org.name, contact_name_map.get(d.contact_id) if d.contact_id else None)
+        _serialize_deal(
+            d, org.name, contact_name_map.get(d.contact_id) if d.contact_id else None
+        )
         for d in deal_rows
     ]
     payload["timeline"] = _enrich_activities(conn, timeline_rows)
     return payload
 
 
-def update_organization(conn: Connection, org_id: int, data: OrganizationUpdate) -> dict[str, Any]:
+def update_organization(
+    conn: Connection, org_id: int, data: OrganizationUpdate
+) -> dict[str, Any]:
     _require_org(conn, org_id)
     now = _now()
     conn.execute(
@@ -292,10 +323,16 @@ def update_organization(conn: Connection, org_id: int, data: OrganizationUpdate)
 def get_organization_delete_impact(conn: Connection, org_id: int) -> dict[str, int]:
     _require_org(conn, org_id)
     contact_ids = [
-        r.id for r in conn.execute(select(contacts.c.id).where(contacts.c.organization_id == org_id))
+        r.id
+        for r in conn.execute(
+            select(contacts.c.id).where(contacts.c.organization_id == org_id)
+        )
     ]
     deal_ids = [
-        r.id for r in conn.execute(select(deals.c.id).where(deals.c.organization_id == org_id))
+        r.id
+        for r in conn.execute(
+            select(deals.c.id).where(deals.c.organization_id == org_id)
+        )
     ]
     conditions = []
     if contact_ids:
@@ -306,7 +343,11 @@ def get_organization_delete_impact(conn: Connection, org_id: int) -> dict[str, i
     activities_count = 0
     if conditions:
         activities_count = int(
-            conn.execute(select(func.count(func.distinct(activities.c.id))).where(or_(*conditions))).scalar_one()
+            conn.execute(
+                select(func.count(func.distinct(activities.c.id))).where(
+                    or_(*conditions)
+                )
+            ).scalar_one()
         )
 
     return {
@@ -319,10 +360,16 @@ def get_organization_delete_impact(conn: Connection, org_id: int) -> dict[str, i
 def delete_organization(conn: Connection, org_id: int) -> None:
     _require_org(conn, org_id)
     contact_ids = [
-        r.id for r in conn.execute(select(contacts.c.id).where(contacts.c.organization_id == org_id))
+        r.id
+        for r in conn.execute(
+            select(contacts.c.id).where(contacts.c.organization_id == org_id)
+        )
     ]
     deal_ids = [
-        r.id for r in conn.execute(select(deals.c.id).where(deals.c.organization_id == org_id))
+        r.id
+        for r in conn.execute(
+            select(deals.c.id).where(deals.c.organization_id == org_id)
+        )
     ]
     conditions = []
     if contact_ids:
@@ -352,7 +399,11 @@ def delete_organization(conn: Connection, org_id: int) -> None:
 def list_contacts(conn: Connection, status: str | None = None) -> list[dict[str, Any]]:
     stmt = (
         select(contacts, organizations.c.name.label("org_name"))
-        .select_from(contacts.outerjoin(organizations, contacts.c.organization_id == organizations.c.id))
+        .select_from(
+            contacts.outerjoin(
+                organizations, contacts.c.organization_id == organizations.c.id
+            )
+        )
         .order_by(func.lower(contacts.c.name), contacts.c.id)
     )
     if status and status != "all":
@@ -364,9 +415,13 @@ def list_contacts(conn: Connection, status: str | None = None) -> list[dict[str,
 def create_contact(conn: Connection, data: ContactCreate) -> dict[str, Any]:
     org_name: str | None = None
     if data.organization_id is not None:
-        org = conn.execute(select(organizations).where(organizations.c.id == data.organization_id)).first()
+        org = conn.execute(
+            select(organizations).where(organizations.c.id == data.organization_id)
+        ).first()
         if org is None:
-            raise DomainValidationError("Selected organization does not exist", field="organization_id")
+            raise DomainValidationError(
+                "Selected organization does not exist", field="organization_id"
+            )
         org_name = org.name
 
     now = _now()
@@ -382,7 +437,7 @@ def create_contact(conn: Connection, data: ContactCreate) -> dict[str, Any]:
             updated_at=now,
         )
     )
-    row = _require_contact(conn, res.inserted_primary_key[0])
+    row = _require_contact(conn, _inserted_id(res))
     return _serialize_contact(row, org_name)
 
 
@@ -390,11 +445,15 @@ def get_contact(conn: Connection, contact_id: int) -> dict[str, Any]:
     contact = _require_contact(conn, contact_id)
     org = None
     if contact.organization_id is not None:
-        org = conn.execute(select(organizations).where(organizations.c.id == contact.organization_id)).first()
+        org = conn.execute(
+            select(organizations).where(organizations.c.id == contact.organization_id)
+        ).first()
 
     deal_rows = conn.execute(
         select(deals, organizations.c.name.label("org_name"))
-        .select_from(deals.join(organizations, deals.c.organization_id == organizations.c.id))
+        .select_from(
+            deals.join(organizations, deals.c.organization_id == organizations.c.id)
+        )
         .where(deals.c.contact_id == contact_id)
         .order_by(deals.c.updated_at.desc(), deals.c.id.desc())
     ).all()
@@ -417,13 +476,19 @@ def get_contact(conn: Connection, contact_id: int) -> dict[str, Any]:
     return payload
 
 
-def update_contact(conn: Connection, contact_id: int, data: ContactUpdate) -> dict[str, Any]:
+def update_contact(
+    conn: Connection, contact_id: int, data: ContactUpdate
+) -> dict[str, Any]:
     _require_contact(conn, contact_id)
     org_name: str | None = None
     if data.organization_id is not None:
-        org = conn.execute(select(organizations).where(organizations.c.id == data.organization_id)).first()
+        org = conn.execute(
+            select(organizations).where(organizations.c.id == data.organization_id)
+        ).first()
         if org is None:
-            raise DomainValidationError("Selected organization does not exist", field="organization_id")
+            raise DomainValidationError(
+                "Selected organization does not exist", field="organization_id"
+            )
         org_name = org.name
 
     now = _now()
@@ -447,10 +512,16 @@ def update_contact(conn: Connection, contact_id: int, data: ContactUpdate) -> di
 def get_contact_delete_impact(conn: Connection, contact_id: int) -> dict[str, int]:
     _require_contact(conn, contact_id)
     deals_unlinked = int(
-        conn.execute(select(func.count(deals.c.id)).where(deals.c.contact_id == contact_id)).scalar_one()
+        conn.execute(
+            select(func.count(deals.c.id)).where(deals.c.contact_id == contact_id)
+        ).scalar_one()
     )
     activities_count = int(
-        conn.execute(select(func.count(activities.c.id)).where(activities.c.contact_id == contact_id)).scalar_one()
+        conn.execute(
+            select(func.count(activities.c.id)).where(
+                activities.c.contact_id == contact_id
+            )
+        ).scalar_one()
     )
     return {
         "deals_unlinked_count": deals_unlinked,
@@ -485,7 +556,9 @@ def _next_board_position(conn: Connection, stage: DealStage) -> float:
 def _compute_deals_summary(deal_items: list[dict[str, Any]]) -> dict[str, int]:
     open_deals = [d for d in deal_items if d["stage"] in OPEN_STAGES]
     open_pipeline = sum(d["value_usd"] for d in open_deals)
-    expected_revenue = round(sum(d["value_usd"] * d["probability"] / 100.0 for d in open_deals))
+    expected_revenue = round(
+        sum(d["value_usd"] * d["probability"] / 100.0 for d in open_deals)
+    )
     return {
         "open_pipeline_usd": int(open_pipeline),
         "expected_revenue_usd": int(expected_revenue),
@@ -494,17 +567,14 @@ def _compute_deals_summary(deal_items: list[dict[str, Any]]) -> dict[str, int]:
 
 
 def list_deals(conn: Connection, view: str = "table") -> dict[str, Any]:
-    stmt = (
-        select(
-            deals,
-            organizations.c.name.label("org_name"),
-            contacts.c.name.label("contact_name"),
-        )
-        .select_from(
-            deals.join(organizations, deals.c.organization_id == organizations.c.id).outerjoin(
-                contacts, deals.c.contact_id == contacts.c.id
-            )
-        )
+    stmt = select(
+        deals,
+        organizations.c.name.label("org_name"),
+        contacts.c.name.label("contact_name"),
+    ).select_from(
+        deals.join(
+            organizations, deals.c.organization_id == organizations.c.id
+        ).outerjoin(contacts, deals.c.contact_id == contacts.c.id)
     )
     if view == "board":
         stmt = stmt.order_by(deals.c.board_position.asc(), deals.c.id.asc())
@@ -519,7 +589,9 @@ def list_deals(conn: Connection, view: str = "table") -> dict[str, Any]:
     }
 
 
-def _apply_auto_close_date(stage: DealStage, close_date: date | None, today_val: date) -> date | None:
+def _apply_auto_close_date(
+    stage: DealStage, close_date: date | None, today_val: date
+) -> date | None:
     if stage in ("Won", "Lost"):
         if close_date is None or close_date > today_val:
             return today_val
@@ -527,19 +599,31 @@ def _apply_auto_close_date(stage: DealStage, close_date: date | None, today_val:
 
 
 def create_deal(conn: Connection, data: DealCreate) -> dict[str, Any]:
-    org = conn.execute(select(organizations).where(organizations.c.id == data.organization_id)).first()
+    org = conn.execute(
+        select(organizations).where(organizations.c.id == data.organization_id)
+    ).first()
     if org is None:
-        raise DomainValidationError("Selected organization does not exist", field="organization_id")
+        raise DomainValidationError(
+            "Selected organization does not exist", field="organization_id"
+        )
 
     contact_name: str | None = None
     if data.contact_id is not None:
-        contact = conn.execute(select(contacts).where(contacts.c.id == data.contact_id)).first()
+        contact = conn.execute(
+            select(contacts).where(contacts.c.id == data.contact_id)
+        ).first()
         if contact is None:
-            raise DomainValidationError("Selected contact does not exist", field="contact_id")
+            raise DomainValidationError(
+                "Selected contact does not exist", field="contact_id"
+            )
         contact_name = contact.name
 
     today_val = data.today or date.today()
-    probability = data.probability if data.probability is not None else STAGE_DEFAULT_PROBABILITY[data.stage]
+    probability = (
+        data.probability
+        if data.probability is not None
+        else STAGE_DEFAULT_PROBABILITY[data.stage]
+    )
     close_date = _apply_auto_close_date(data.stage, data.close_date, today_val)
     now = _now()
 
@@ -573,11 +657,15 @@ def create_deal(conn: Connection, data: DealCreate) -> dict[str, Any]:
             updated_at=now,
         )
     )
-    new_id = res.inserted_primary_key[0]
+    new_id = _inserted_id(res)
     if data.target_position is not None and existing_ids:
         ordered_ids = existing_ids[:clamped_idx] + [new_id] + existing_ids[clamped_idx:]
         for idx, did in enumerate(ordered_ids):
-            conn.execute(update(deals).where(deals.c.id == did).values(board_position=float(idx + 1)))
+            conn.execute(
+                update(deals)
+                .where(deals.c.id == did)
+                .values(board_position=float(idx + 1))
+            )
 
     row = _require_deal(conn, new_id)
     return _serialize_deal(row, org.name, contact_name)
@@ -624,15 +712,23 @@ def _insert_stage_change_activity(
 
 def update_deal(conn: Connection, deal_id: int, data: DealUpdate) -> dict[str, Any]:
     existing = _require_deal(conn, deal_id)
-    org = conn.execute(select(organizations).where(organizations.c.id == data.organization_id)).first()
+    org = conn.execute(
+        select(organizations).where(organizations.c.id == data.organization_id)
+    ).first()
     if org is None:
-        raise DomainValidationError("Selected organization does not exist", field="organization_id")
+        raise DomainValidationError(
+            "Selected organization does not exist", field="organization_id"
+        )
 
     contact_name: str | None = None
     if data.contact_id is not None:
-        contact = conn.execute(select(contacts).where(contacts.c.id == data.contact_id)).first()
+        contact = conn.execute(
+            select(contacts).where(contacts.c.id == data.contact_id)
+        ).first()
         if contact is None:
-            raise DomainValidationError("Selected contact does not exist", field="contact_id")
+            raise DomainValidationError(
+                "Selected contact does not exist", field="contact_id"
+            )
         contact_name = contact.name
 
     today_val = data.today or date.today()
@@ -688,7 +784,9 @@ def move_deal(conn: Connection, deal_id: int, data: DealMoveRequest) -> dict[str
         )
     ]
     clamped_idx = max(0, min(data.target_index, len(target_other_ids)))
-    ordered_ids = target_other_ids[:clamped_idx] + [deal_id] + target_other_ids[clamped_idx:]
+    ordered_ids = (
+        target_other_ids[:clamped_idx] + [deal_id] + target_other_ids[clamped_idx:]
+    )
 
     if stage_changed:
         probability = STAGE_DEFAULT_PROBABILITY[new_stage]
@@ -712,7 +810,9 @@ def move_deal(conn: Connection, deal_id: int, data: DealMoveRequest) -> dict[str
                 )
             )
         else:
-            conn.execute(update(deals).where(deals.c.id == did).values(board_position=pos))
+            conn.execute(
+                update(deals).where(deals.c.id == did).values(board_position=pos)
+            )
 
     if stage_changed:
         old_remaining_ids = [
@@ -724,7 +824,11 @@ def move_deal(conn: Connection, deal_id: int, data: DealMoveRequest) -> dict[str
             )
         ]
         for idx, did in enumerate(old_remaining_ids):
-            conn.execute(update(deals).where(deals.c.id == did).values(board_position=float(idx + 1)))
+            conn.execute(
+                update(deals)
+                .where(deals.c.id == did)
+                .values(board_position=float(idx + 1))
+            )
         _insert_stage_change_activity(conn, deal_id, old_stage, new_stage, now)
 
     board = list_deals(conn, view="board")
@@ -735,7 +839,9 @@ def move_deal(conn: Connection, deal_id: int, data: DealMoveRequest) -> dict[str
 def get_deal_delete_impact(conn: Connection, deal_id: int) -> dict[str, int]:
     _require_deal(conn, deal_id)
     activities_count = int(
-        conn.execute(select(func.count(activities.c.id)).where(activities.c.deal_id == deal_id)).scalar_one()
+        conn.execute(
+            select(func.count(activities.c.id)).where(activities.c.deal_id == deal_id)
+        ).scalar_one()
     )
     return {"activities_count": activities_count}
 
@@ -759,10 +865,20 @@ def _normalize_occurred_at(dt: datetime) -> datetime:
 
 def create_activity(conn: Connection, data: ActivityCreate) -> dict[str, Any]:
     if data.contact_id is not None:
-        if conn.execute(select(contacts.c.id).where(contacts.c.id == data.contact_id)).first() is None:
-            raise DomainValidationError("Selected contact does not exist", field="contact_id")
+        if (
+            conn.execute(
+                select(contacts.c.id).where(contacts.c.id == data.contact_id)
+            ).first()
+            is None
+        ):
+            raise DomainValidationError(
+                "Selected contact does not exist", field="contact_id"
+            )
     if data.deal_id is not None:
-        if conn.execute(select(deals.c.id).where(deals.c.id == data.deal_id)).first() is None:
+        if (
+            conn.execute(select(deals.c.id).where(deals.c.id == data.deal_id)).first()
+            is None
+        ):
             raise DomainValidationError("Selected deal does not exist", field="deal_id")
 
     now = _now()
@@ -780,20 +896,32 @@ def create_activity(conn: Connection, data: ActivityCreate) -> dict[str, Any]:
             updated_at=now,
         )
     )
-    row = _require_activity(conn, res.inserted_primary_key[0])
+    row = _require_activity(conn, _inserted_id(res))
     return _enrich_activities(conn, [row])[0]
 
 
-def update_activity(conn: Connection, activity_id: int, data: ActivityUpdate) -> dict[str, Any]:
+def update_activity(
+    conn: Connection, activity_id: int, data: ActivityUpdate
+) -> dict[str, Any]:
     existing = _require_activity(conn, activity_id)
     if existing.type == "stage_change":
         raise DomainValidationError("Stage-change timeline entries cannot be edited")
 
     if data.contact_id is not None:
-        if conn.execute(select(contacts.c.id).where(contacts.c.id == data.contact_id)).first() is None:
-            raise DomainValidationError("Selected contact does not exist", field="contact_id")
+        if (
+            conn.execute(
+                select(contacts.c.id).where(contacts.c.id == data.contact_id)
+            ).first()
+            is None
+        ):
+            raise DomainValidationError(
+                "Selected contact does not exist", field="contact_id"
+            )
     if data.deal_id is not None:
-        if conn.execute(select(deals.c.id).where(deals.c.id == data.deal_id)).first() is None:
+        if (
+            conn.execute(select(deals.c.id).where(deals.c.id == data.deal_id)).first()
+            is None
+        ):
             raise DomainValidationError("Selected deal does not exist", field="deal_id")
 
     now = _now()
@@ -816,7 +944,9 @@ def update_activity(conn: Connection, activity_id: int, data: ActivityUpdate) ->
     return _enrich_activities(conn, [row])[0]
 
 
-def toggle_follow_up(conn: Connection, activity_id: int, follow_up_done: bool) -> dict[str, Any]:
+def toggle_follow_up(
+    conn: Connection, activity_id: int, follow_up_done: bool
+) -> dict[str, Any]:
     _require_activity(conn, activity_id)
     now = _now()
     conn.execute(
@@ -849,13 +979,18 @@ def get_dashboard(conn: Connection, today: date | None = None) -> dict[str, Any]
 
     open_deals = [d for d in all_deals if d.stage in OPEN_STAGES]
     open_pipeline_usd = sum(d.value_usd for d in open_deals)
-    expected_revenue_usd = round(sum(d.value_usd * d.probability / 100.0 for d in open_deals))
+    expected_revenue_usd = round(
+        sum(d.value_usd * d.probability / 100.0 for d in open_deals)
+    )
     late_deals_count = sum(
         1 for d in open_deals if d.close_date is not None and d.close_date < today_val
     )
 
     # Trailing 12 calendar months (oldest -> current month)
-    months: list[tuple[int, int]] = [_shift_month(today_val.year, today_val.month, offset) for offset in range(-11, 1)]
+    months: list[tuple[int, int]] = [
+        _shift_month(today_val.year, today_val.month, offset)
+        for offset in range(-11, 1)
+    ]
     month_buckets: dict[str, dict[str, Any]] = {}
     for y, m in months:
         key = f"{y:04d}-{m:02d}"
@@ -880,7 +1015,13 @@ def get_dashboard(conn: Connection, today: date | None = None) -> dict[str, Any]
 
     monthly_won_series = [month_buckets[f"{y:04d}-{m:02d}"] for y, m in months]
 
-    funnel_stages: list[DealStage] = ["New", "Qualified", "Proposal", "Negotiation", "Won"]
+    funnel_stages: list[DealStage] = [
+        "New",
+        "Qualified",
+        "Proposal",
+        "Negotiation",
+        "Won",
+    ]
     pipeline_funnel: list[dict[str, Any]] = []
     for stage in funnel_stages:
         stage_deals = [d for d in all_deals if d.stage == stage]
@@ -890,7 +1031,9 @@ def get_dashboard(conn: Connection, today: date | None = None) -> dict[str, Any]
                 "default_probability": STAGE_DEFAULT_PROBABILITY[stage],
                 "deals_count": len(stage_deals),
                 "total_value_usd": sum(d.value_usd for d in stage_deals),
-                "expected_value_usd": round(sum(d.value_usd * d.probability / 100.0 for d in stage_deals)),
+                "expected_value_usd": round(
+                    sum(d.value_usd * d.probability / 100.0 for d in stage_deals)
+                ),
             }
         )
 
@@ -912,7 +1055,9 @@ def get_dashboard(conn: Connection, today: date | None = None) -> dict[str, Any]
         item["days_until_due"] = (row.follow_up_date - today_val).days
 
     recent_rows = conn.execute(
-        select(activities).order_by(activities.c.occurred_at.desc(), activities.c.id.desc()).limit(12)
+        select(activities)
+        .order_by(activities.c.occurred_at.desc(), activities.c.id.desc())
+        .limit(12)
     ).all()
     recent_activities = _enrich_activities(conn, recent_rows)
 

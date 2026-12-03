@@ -1,21 +1,24 @@
-import { useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Pencil, Plus, Trash2 } from 'lucide-react';
-import { api, type ActivityItem } from '../api/client';
-import { useDeal, useInvalidateCrm, useToggleFollowUp } from '../api/hooks';
-import { ActivityModal, type ActivityModalInitial } from '../components/ActivityModal';
-import { ConfirmDeleteModal } from '../components/ConfirmDeleteModal';
-import { DealModal } from '../components/DealModal';
-import { EmptyState } from '../components/EmptyState';
-import { StageBadge } from '../components/StageBadge';
-import { TimelineList } from '../components/TimelineList';
+import { useState } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { ArrowLeft, Pencil, Plus, Trash2 } from "lucide-react";
+import { api, type ActivityItem } from "../api/client";
+import { useDeal, useInvalidateCrm, useToggleFollowUp } from "../api/hooks";
+import {
+  ActivityModal,
+  type ActivityModalInitial,
+} from "../components/ActivityModal";
+import { ConfirmDeleteModal } from "../components/ConfirmDeleteModal";
+import { DealModal } from "../components/DealModal";
+import { EmptyState } from "../components/EmptyState";
+import { StageBadge } from "../components/StageBadge";
+import { TimelineList } from "../components/TimelineList";
 import {
   DEAL_STAGES,
   formatUsd,
   getLocalToday,
   isDealLate,
   type DealStage,
-} from '../lib/format';
+} from "../lib/format";
 
 export function DealDetailPage() {
   const { id } = useParams();
@@ -26,10 +29,15 @@ export function DealDetailPage() {
   const toggleFollowUp = useToggleFollowUp();
 
   const [editOpen, setEditOpen] = useState(false);
-  const [activityModal, setActivityModal] = useState<ActivityModalInitial | null>(null);
-  const [deleteImpact, setDeleteImpact] = useState<{ activities_count: number } | null>(null);
+  const [activityModal, setActivityModal] =
+    useState<ActivityModalInitial | null>(null);
+  const [deleteImpact, setDeleteImpact] = useState<{
+    activities_count: number;
+  } | null>(null);
   const [deleting, setDeleting] = useState(false);
-  const [activityToDelete, setActivityToDelete] = useState<ActivityItem | null>(null);
+  const [activityToDelete, setActivityToDelete] = useState<ActivityItem | null>(
+    null,
+  );
   const [deletingActivity, setDeletingActivity] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
 
@@ -44,7 +52,7 @@ export function DealDetailPage() {
           title="Deal not found"
           description="This deal may have been deleted."
           actionLabel="Back to deals"
-          onAction={() => navigate('/deals')}
+          onAction={() => navigate("/deals")}
         />
       </div>
     );
@@ -63,7 +71,9 @@ export function DealDetailPage() {
       });
       invalidate();
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : 'Unable to update stage');
+      setActionError(
+        err instanceof Error ? err.message : "Unable to update stage",
+      );
     }
   };
 
@@ -73,7 +83,9 @@ export function DealDetailPage() {
       const impact = await api.getDealDeleteImpact(deal.id);
       setDeleteImpact(impact);
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : 'Unable to load delete impact');
+      setActionError(
+        err instanceof Error ? err.message : "Unable to load delete impact",
+      );
     }
   };
 
@@ -82,7 +94,7 @@ export function DealDetailPage() {
     try {
       await api.deleteDeal(deal.id);
       invalidate();
-      navigate('/deals');
+      navigate("/deals");
     } finally {
       setDeleting(false);
     }
@@ -97,7 +109,9 @@ export function DealDetailPage() {
       invalidate();
       setActivityToDelete(null);
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : 'Unable to delete activity');
+      setActionError(
+        err instanceof Error ? err.message : "Unable to delete activity",
+      );
     } finally {
       setDeletingActivity(false);
     }
@@ -106,26 +120,58 @@ export function DealDetailPage() {
   return (
     <div>
       <div style={{ marginBottom: 14 }}>
-        <Link to="/deals" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13.5, color: 'var(--ink-muted)' }}>
+        <Link
+          to="/deals"
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 6,
+            fontSize: 13.5,
+            color: "var(--ink-muted)",
+          }}
+        >
           <ArrowLeft size={15} /> Back to Deals
         </Link>
       </div>
 
       <div className="page-header">
         <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 10,
+              flexWrap: "wrap",
+            }}
+          >
             <h1 className="page-title">{deal.name}</h1>
             <StageBadge stage={deal.stage} />
             {late ? <span className="badge badge-late">Late</span> : null}
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 6, flexWrap: 'wrap', fontSize: 14, color: 'var(--ink-muted)' }}>
-            <Link to={`/organizations/${deal.organization.id}`} className="table-link">
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 12,
+              marginTop: 6,
+              flexWrap: "wrap",
+              fontSize: 14,
+              color: "var(--ink-muted)",
+            }}
+          >
+            <Link
+              to={`/organizations/${deal.organization.id}`}
+              className="table-link"
+            >
               {deal.organization.name}
             </Link>
             {deal.contact ? (
               <>
                 <span>•</span>
-                <Link to={`/contacts/${deal.contact.id}`} className="table-link">
+                <Link
+                  to={`/contacts/${deal.contact.id}`}
+                  className="table-link"
+                >
                   {deal.contact.name}
                 </Link>
               </>
@@ -133,13 +179,22 @@ export function DealDetailPage() {
           </div>
         </div>
 
-        <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+        <div
+          style={{
+            display: "flex",
+            gap: 8,
+            alignItems: "center",
+            flexWrap: "wrap",
+          }}
+        >
           <select
             aria-label="Quick stage change"
             className="field-select"
-            style={{ width: 'auto' }}
+            style={{ width: "auto" }}
             value={deal.stage}
-            onChange={(e) => void handleQuickStageChange(e.target.value as DealStage)}
+            onChange={(e) =>
+              void handleQuickStageChange(e.target.value as DealStage)
+            }
           >
             {DEAL_STAGES.map((st) => (
               <option key={st} value={st}>
@@ -153,7 +208,7 @@ export function DealDetailPage() {
             className="btn btn-primary"
             onClick={() =>
               setActivityModal({
-                type: 'note',
+                type: "note",
                 deal_id: deal.id,
                 contact_id: deal.contact_id,
               })
@@ -161,10 +216,18 @@ export function DealDetailPage() {
           >
             <Plus size={15} /> Log activity
           </button>
-          <button type="button" className="btn btn-secondary" onClick={() => setEditOpen(true)}>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={() => setEditOpen(true)}
+          >
             <Pencil size={15} /> Edit
           </button>
-          <button type="button" className="btn btn-danger" onClick={() => void openDelete()}>
+          <button
+            type="button"
+            className="btn btn-danger"
+            onClick={() => void openDelete()}
+          >
             <Trash2 size={15} /> Delete
           </button>
         </div>
@@ -173,7 +236,9 @@ export function DealDetailPage() {
       <div className="kpi-grid" style={{ marginBottom: 20 }}>
         <div className="kpi-card">
           <div className="kpi-label">Deal Value</div>
-          <div className="kpi-value font-mono-num">{formatUsd(deal.value_usd)}</div>
+          <div className="kpi-value font-mono-num">
+            {formatUsd(deal.value_usd)}
+          </div>
         </div>
         <div className="kpi-card">
           <div className="kpi-label">Probability</div>
@@ -181,15 +246,20 @@ export function DealDetailPage() {
         </div>
         <div className="kpi-card">
           <div className="kpi-label">Expected Value</div>
-          <div className="kpi-value font-mono-num">{formatUsd(deal.expected_value_usd)}</div>
+          <div className="kpi-value font-mono-num">
+            {formatUsd(deal.expected_value_usd)}
+          </div>
         </div>
         <div className="kpi-card">
           <div className="kpi-label">Close Date</div>
           <div className="kpi-value font-mono-num" style={{ fontSize: 22 }}>
-            {deal.close_date || 'Unset'}
+            {deal.close_date || "Unset"}
           </div>
           {late ? (
-            <div className="kpi-meta" style={{ color: 'var(--raspberry)', fontWeight: 600 }}>
+            <div
+              className="kpi-meta"
+              style={{ color: "var(--raspberry)", fontWeight: 600 }}
+            >
               Past expected close date
             </div>
           ) : null}
@@ -203,12 +273,15 @@ export function DealDetailPage() {
         <TimelineList
           items={deal.timeline}
           onMarkDone={(act) =>
-            toggleFollowUp.mutate({ id: act.id, followUpDone: !act.follow_up_done })
+            toggleFollowUp.mutate({
+              id: act.id,
+              followUpDone: !act.follow_up_done,
+            })
           }
           onEdit={(act) =>
             setActivityModal({
               id: act.id,
-              type: act.type === 'stage_change' ? 'note' : act.type,
+              type: act.type === "stage_change" ? "note" : act.type,
               contact_id: act.contact_id,
               deal_id: act.deal_id,
               description: act.description,
@@ -220,7 +293,7 @@ export function DealDetailPage() {
           onDelete={(act) => setActivityToDelete(act)}
           onAddActivity={() =>
             setActivityModal({
-              type: 'note',
+              type: "note",
               deal_id: deal.id,
               contact_id: deal.contact_id,
             })
@@ -229,7 +302,11 @@ export function DealDetailPage() {
       </div>
 
       {editOpen ? (
-        <DealModal isOpen={editOpen} initial={deal} onClose={() => setEditOpen(false)} />
+        <DealModal
+          isOpen={editOpen}
+          initial={deal}
+          onClose={() => setEditOpen(false)}
+        />
       ) : null}
 
       {activityModal ? (
@@ -246,7 +323,9 @@ export function DealDetailPage() {
         message={`Delete "${deal.name}"? This action cannot be undone.`}
         impactLines={
           deleteImpact
-            ? [`${deleteImpact.activities_count} deal activity record(s) will be deleted`]
+            ? [
+                `${deleteImpact.activities_count} deal activity record(s) will be deleted`,
+              ]
             : []
         }
         isPending={deleting}
@@ -264,7 +343,10 @@ export function DealDetailPage() {
         onConfirm={() => void confirmDeleteActivity()}
       />
       {actionError ? (
-        <div className="panel" style={{ marginTop: 14, color: 'var(--raspberry)' }}>
+        <div
+          className="panel"
+          style={{ marginTop: 14, color: "var(--raspberry)" }}
+        >
           {actionError}
         </div>
       ) : null}
