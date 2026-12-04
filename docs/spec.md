@@ -14,13 +14,13 @@ Accountable is a business management system: a sales CRM designed to grow into a
 
 ### 1.3 Target User & Environment
 - **User:** One non-technical salesperson running Accountable daily on a personal laptop or desktop (macOS, Linux, or Windows).
-- **Runtime:** Local web application started with `npm run dev` (requires Node.js 24/26+, Python 3.12, `uv`, and Google Chrome for E2E tests). No internet connection is required at runtime. Single-user, no login wall, light mode only, laptop/desktop viewports (`>= 1024px` primary, usable down to `768px`).
+- **Runtime:** Local web application started with `npm run dev` (requires Node.js 24/26+, Python 3.12, `uv`, and Google Chrome for E2E tests). No internet connection is required at runtime. Single-user, no login wall, light mode by default with a dark mode toggle, laptop/desktop viewports (`>= 1024px` primary, usable down to `768px`).
 - **Currency & Locale:** Whole US dollars (`$`, integer values, no cents). Plain business English.
 - **Persistence:** Every change is persisted immediately to a local SQLite database (`data/accountable.db` by default) and survives browser refreshes and app restarts. One command (`npm run seed`) resets the database to realistic sample data.
 
 ### 1.4 Current Non-Goals (Out of Scope)
 - Authentication, multi-user accounts, permissions, or audit user attribution
-- Dark mode or mobile/phone-responsive layouts
+- Mobile/phone-responsive layouts, or following the OS/device dark mode setting
 - AI features, email/calendar/phone integrations, webhooks
 - Multi-currency support or cents on deal values
 - Custom reports beyond the Dashboard, tags, custom fields, configurable pipeline stages, or CSV/data import & export
@@ -30,12 +30,13 @@ Accountable is a business management system: a sales CRM designed to grow into a
 ## 2. Architectural Design Decisions
 
 1. **Offline Fonts:** `Instrument Sans`, `Instrument Serif`, and `JetBrains Mono` are bundled locally in `frontend/` via `@fontsource/instrument-sans`, `@fontsource/instrument-serif`, and `@fontsource/jetbrains-mono` with clean system fallbacks so offline startup renders identically without Google Fonts CDN access.
-2. **Stage Color Mapping & Light-Mode Contrast:** The brand palette defines five accents (`Sea Green`, `Marigold`, `Coral`, `Cerulean`, `Raspberry`) while the pipeline has six stages (`New`, `Qualified`, `Proposal`, `Negotiation`, `Won`, `Lost`). Darkened foreground variants (`#048A67` for Sea Green, `#9A6B00` for Marigold) are used for small text/badges on light backgrounds to maintain WCAG AA contrast, `Raspberry` (`#EF476F`) is reserved for alerts/overdue indicators and `Lost`, and a Midnight-derived neutral slate (`#5B7782` / `#E3ECEE`) is used for `New`.
-3. **Local Calendar Dates vs. UTC:** Expected close dates (`close_date`), follow-up due dates (`follow_up_date`), and monthly won-deal buckets are evaluated against the user's local calendar date. `close_date` and `follow_up_date` are stored as calendar dates (`YYYY-MM-DD`) without timezone offsets, and the browser passes its local date (`today=YYYY-MM-DD`) to dashboard and mutation endpoints (falling back to server local `date.today()` if omitted).
-4. **Contact Deletion with Shared Activities:** Deleting a Contact keeps any linked Deals (clearing `deals.contact_id = NULL`) and deletes every activity where `activities.contact_id = contact.id` (even if `deal_id` is also set). Activities linked *only* to a Deal (`contact_id IS NULL`) remain untouched. Exact affected counts are shown in the confirmation dialog before deletion.
-5. **Drag-and-Drop Ordering Persistence:** Each deal stores a numeric `board_position`. Reordering within a column or across columns uses `@dnd-kit/core` and `@dnd-kit/sortable` on the frontend and transactional re-indexing on the backend so exact vertical card order persists across refreshes and works deterministically in Playwright.
-6. **Cross-Platform Tooling:** Multi-process commands (`npm run dev`, `npm test`) use cross-platform Node scripts (`concurrently`) and `uv run` with no POSIX-only shell syntax so they run identically on macOS, Linux, and Windows.
-7. **Database Portability:** All database access is written in SQLAlchemy Core using portable column types and expressions (no raw SQL queries or SQLite-only SQL functions in business logic) to keep a future migration to Supabase/Postgres clean. SQLite enables `PRAGMA foreign_keys=ON` on connection setup, and cascade/unlink deletions run in explicit backend transactions.
+2. **Stage Color Mapping & Theme Contrast:** The brand palette defines five accents (`Sea Green`, `Marigold`, `Coral`, `Cerulean`, `Raspberry`) while the pipeline has six stages (`New`, `Qualified`, `Proposal`, `Negotiation`, `Won`, `Lost`). On light backgrounds, darkened foreground variants (`#048A67` for Sea Green, `#9A6B00` for Marigold) are used for small text/badges to maintain WCAG AA contrast; on dark backgrounds, lightened foreground variants are used for small text/badges to maintain the same contrast. `Raspberry` (`#EF476F`) is reserved for alerts/overdue indicators and `Lost`, and a Midnight-derived neutral slate (`#5B7782` / `#E3ECEE` in light mode; `#8CA3AC` / `#10323F` in dark mode) is used for `New`.
+3. **Theme Tokens & Persistence:** All light and dark colors live in centralized CSS custom property tokens (no scattered component overrides). Light mode is the default; the user's choice is persisted in browser `localStorage` and applied before first paint so there is no light-mode flash on reload.
+4. **Local Calendar Dates vs. UTC:** Expected close dates (`close_date`), follow-up due dates (`follow_up_date`), and monthly won-deal buckets are evaluated against the user's local calendar date. `close_date` and `follow_up_date` are stored as calendar dates (`YYYY-MM-DD`) without timezone offsets, and the browser passes its local date (`today=YYYY-MM-DD`) to dashboard and mutation endpoints (falling back to server local `date.today()` if omitted).
+5. **Contact Deletion with Shared Activities:** Deleting a Contact keeps any linked Deals (clearing `deals.contact_id = NULL`) and deletes every activity where `activities.contact_id = contact.id` (even if `deal_id` is also set). Activities linked *only* to a Deal (`contact_id IS NULL`) remain untouched. Exact affected counts are shown in the confirmation dialog before deletion.
+6. **Drag-and-Drop Ordering Persistence:** Each deal stores a numeric `board_position`. Reordering within a column or across columns uses `@dnd-kit/core` and `@dnd-kit/sortable` on the frontend and transactional re-indexing on the backend so exact vertical card order persists across refreshes and works deterministically in Playwright.
+7. **Cross-Platform Tooling:** Multi-process commands (`npm run dev`, `npm test`) use cross-platform Node scripts (`concurrently`) and `uv run` with no POSIX-only shell syntax so they run identically on macOS, Linux, and Windows.
+8. **Database Portability:** All database access is written in SQLAlchemy Core using portable column types and expressions (no raw SQL queries or SQLite-only SQL functions in business logic) to keep a future migration to Supabase/Postgres clean. SQLite enables `PRAGMA foreign_keys=ON` on connection setup, and cascade/unlink deletions run in explicit backend transactions.
 
 ---
 
@@ -50,7 +51,9 @@ All UI work adheres strictly to `.agents/skills/brand/SKILL.md`.
 | Editorial Accent | `Instrument Serif` | Subtle accent only (e.g., compact greeting or tagline on Dashboard header); never overused |
 | Numbers, Money, Dates & Codes | `JetBrains Mono` | Currency totals (`$48,500`), probabilities (`75%`), counts, timestamps, dates (`2026-11-30`) with `tabular-nums` |
 
-### 3.2 Color Tokens (Light Mode)
+### 3.2 Color Tokens (Light Mode & Dark Mode)
+
+#### Light Mode (Default)
 | Token | Hex | Foreground / Usage |
 | :--- | :--- | :--- |
 | Page Canvas | `#F0F4F5` | Main viewport background |
@@ -63,6 +66,22 @@ All UI work adheres strictly to `.agents/skills/brand/SKILL.md`.
 | Tertiary Accent | `#F78C6B` (Coral) | Third chart series / stage highlight with Midnight `#073B4C` text |
 | Information Accent | `#118AB2` (Cerulean) | Informational badges/links/fourth series with `#FFFFFF` text |
 | Alert / Highlight Accent | `#EF476F` (Raspberry) | Overdue follow-ups, late open deals, destructive actions, `Lost` stage alert with `#FFFFFF` text |
+
+#### Dark Mode
+| Token | Hex | Foreground / Usage |
+| :--- | :--- | :--- |
+| Page Canvas | `#04232E` | Main viewport background |
+| Card / Panel Surface | `#000000` | Black rounded panels (`12px`–`16px` radius), **no single-edge borders**, **no outline borders**, **no top-of-page hairline border**, surface separation against `#04232E` canvas |
+| Tinted Row / Well Surface | `#0A2E3B` | Table header tint, hovered rows, subtle secondary wells |
+| Primary Ink | `#CDD8DB` (Sea Mist) | Headings, primary body text |
+| Muted Ink | `#8BA3AC` | Secondary labels, helper copy, metadata (WCAG AA on `#04232E` and `#000000`) |
+| Primary Accent | `#06D6A0` (Sea Green) | Primary CTAs & positive indicators with Midnight `#073B4C` text; lightened (`#4BE8BE`) for small text/icons on dark surfaces |
+| Secondary Accent | `#FFC145` (Marigold) | Warning/secondary series with Midnight `#073B4C` text; lightened (`#FFD470`) for small text/icons on dark surfaces |
+| Tertiary Accent | `#F78C6B` (Coral) | Third chart series / stage highlight with Midnight `#073B4C` text |
+| Information Accent | `#118AB2` (Cerulean) | Informational badges/links/fourth series with `#FFFFFF` text; lightened (`#52B7D8`) for small text/links on dark surfaces |
+| Alert / Highlight Accent | `#EF476F` (Raspberry) | Overdue follow-ups, late open deals, destructive actions, `Lost` stage alert with `#FFFFFF` text; lightened (`#FF7596`) for small text/icons on dark surfaces |
+
+Charts (`recharts`), dialogs/modals, and inline validation/feedback messages follow the active mode's tokens.
 
 ### 3.3 Visual Rules & Tone
 - No single-edge panel borders, single-line top borders, heavy drop shadows, or gradient fills.
@@ -82,6 +101,7 @@ All UI work adheres strictly to `.agents/skills/brand/SKILL.md`.
   4. `/deals` — **Deals** (detail: `/deals/:id`)
   5. `/pipeline` — **Pipeline**
 - The active route is clearly highlighted. Entity links in tables, pipeline cards, timelines, and dashboard panels navigate directly to the corresponding detail view.
+- A compact icon+label theme toggle button (Moon/Sun) sits on the right side of the top navigation bar in `AppShell`, visible on every page across every section. Clicking it switches between Light mode (default) and Dark mode and persists the choice in `localStorage`.
 
 ---
 
@@ -389,7 +409,7 @@ Automatically seeded on first startup when the SQLite database file is new/empty
 ### 7.2 Automated Test Coverage
 - **Backend (`pytest`):** Schema creation & idempotent seed verification; validation rules; stage probability defaults vs. manual overrides, auto close-date on `Won`/`Lost`, and `stage_change` logging; intra-column and cross-column `move` persistence; delete-impact counts and cascade/unlink execution; timeline roll-ups and Dashboard KPI/chart/follow-up calculations.
 - **Frontend (`Vitest`):** Validation helpers, currency/date formatters, empty states, delete confirmation count rendering, follow-up `Mark done` interaction, table search/sort rendering.
-- **End-to-End (`e2e/` Playwright with Chrome):** Dashboard rendering and `Mark done`, full Organization/Contact/Deal CRUD with inline validation, table search/sort, cascade/unlink delete confirmations, Pipeline drag-and-drop (across columns and within a column persisting across reload) and column quick-add, Deal activity roll-ups onto Contact and Organization timelines, and zero uncaught `pageerror` or `console.error` events.
+- **End-to-End (`e2e/` Playwright with Chrome):** Dashboard rendering and `Mark done`, full Organization/Contact/Deal CRUD with inline validation, table search/sort, cascade/unlink delete confirmations, Pipeline drag-and-drop (across columns and within a column persisting across reload) and column quick-add, Deal activity roll-ups onto Contact and Organization timelines, dark mode toggle switching and persistence across reload, and zero uncaught `pageerror` or `console.error` events.
 
 ### 7.3 Real-Browser Verification Gate
 Before any change is considered done, affected sections and interactive flows are exercised end-to-end in a real browser against this specification, visually inspected against the brand guidelines, and verified free of console errors.
