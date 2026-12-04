@@ -190,7 +190,11 @@ test.describe('Accountable CRM End-to-End', () => {
 
     // Verify on Dashboard follow-ups queue
     await page.getByRole('link', { name: 'Dashboard' }).click();
-    await expect(page.getByText('E2E roll-up verification call')).toBeVisible();
+    await expect(
+      page
+        .locator('[data-testid^="follow-up-"]')
+        .getByText('E2E roll-up verification call'),
+    ).toBeVisible();
 
     // Clean up Zephyr Robotics org (tests cascade delete in UI too)
     await page.getByRole('link', { name: 'Organizations', exact: true }).click();
