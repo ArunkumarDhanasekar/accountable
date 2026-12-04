@@ -89,7 +89,7 @@ export function DashboardPage() {
             className="btn btn-secondary"
             style={{
               background: "var(--bg-panel)",
-              border: "1px solid #DCE5E8",
+              border: "1px solid var(--border-subtle)",
             }}
             onClick={() => setShowActivityModal(true)}
           >
@@ -444,7 +444,7 @@ export function DashboardPage() {
 
                   <div
                     style={{
-                      background: "#E8EFF1",
+                      background: "var(--slate-tint)",
                       borderRadius: 999,
                       height: 9,
                       overflow: "hidden",
@@ -503,18 +503,18 @@ export function DashboardPage() {
               >
                 <CartesianGrid
                   strokeDasharray="3 3"
-                  stroke="#E4ECEE"
+                  stroke="var(--chart-grid)"
                   vertical={false}
                 />
                 <XAxis
                   dataKey="label"
                   interval={0}
-                  tick={{ fill: "#4D6F7A", fontSize: 10 }}
+                  tick={{ fill: "var(--ink-muted)", fontSize: 10 }}
                   axisLine={false}
                   tickLine={false}
                 />
                 <YAxis
-                  tick={{ fill: "#4D6F7A", fontSize: 11 }}
+                  tick={{ fill: "var(--ink-muted)", fontSize: 11 }}
                   axisLine={false}
                   tickLine={false}
                   tickFormatter={(v: number) => `$${Math.round(v / 1000)}k`}
@@ -525,6 +525,8 @@ export function DashboardPage() {
                     "Won Revenue",
                   ]}
                   contentStyle={{
+                    backgroundColor: "var(--bg-panel)",
+                    color: "var(--ink)",
                     borderRadius: 10,
                     border: "none",
                     boxShadow: "var(--shadow-modal)",
@@ -534,12 +536,12 @@ export function DashboardPage() {
                 <Line
                   type="monotone"
                   dataKey="revenue_usd"
-                  stroke="#048A67"
+                  stroke="var(--sea-green-dark)"
                   strokeWidth={2.5}
                   dot={{
                     r: 4,
-                    fill: "#06D6A0",
-                    stroke: "#048A67",
+                    fill: "var(--sea-green)",
+                    stroke: "var(--sea-green-dark)",
                     strokeWidth: 1.5,
                   }}
                   activeDot={{ r: 6 }}
@@ -565,25 +567,27 @@ export function DashboardPage() {
               >
                 <CartesianGrid
                   strokeDasharray="3 3"
-                  stroke="#E4ECEE"
+                  stroke="var(--chart-grid)"
                   vertical={false}
                 />
                 <XAxis
                   dataKey="label"
                   interval={0}
-                  tick={{ fill: "#4D6F7A", fontSize: 10 }}
+                  tick={{ fill: "var(--ink-muted)", fontSize: 10 }}
                   axisLine={false}
                   tickLine={false}
                 />
                 <YAxis
                   allowDecimals={false}
-                  tick={{ fill: "#4D6F7A", fontSize: 11 }}
+                  tick={{ fill: "var(--ink-muted)", fontSize: 11 }}
                   axisLine={false}
                   tickLine={false}
                 />
                 <Tooltip
                   formatter={(value: number) => [value, "Deals Won"]}
                   contentStyle={{
+                    backgroundColor: "var(--bg-panel)",
+                    color: "var(--ink)",
                     borderRadius: 10,
                     border: "none",
                     boxShadow: "var(--shadow-modal)",
@@ -598,7 +602,7 @@ export function DashboardPage() {
                   {monthly_won_series.map((entry, idx) => (
                     <Cell
                       key={entry.month}
-                      fill={idx % 3 === 1 ? "#F78C6B" : "#FFC145"}
+                      fill={idx % 3 === 1 ? "var(--coral)" : "var(--marigold)"}
                     />
                   ))}
                 </Bar>

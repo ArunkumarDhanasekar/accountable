@@ -5,8 +5,11 @@ import {
   Handshake,
   Kanban,
   LayoutDashboard,
+  Moon,
+  Sun,
   Users,
 } from "lucide-react";
+import { useTheme } from "../lib/theme";
 
 const NAV_ITEMS = [
   { to: "/", label: "Dashboard", icon: LayoutDashboard, end: true },
@@ -19,6 +22,8 @@ const NAV_ITEMS = [
 export function AppShell({ children }: { children: ReactNode }) {
   const { pathname } = useLocation();
   const isPipeline = pathname.startsWith("/pipeline");
+  const { theme, toggle } = useTheme();
+  const isDark = theme === "dark";
 
   return (
     <div className="app-shell">
@@ -48,13 +53,29 @@ export function AppShell({ children }: { children: ReactNode }) {
         </nav>
 
         <div className="sidebar-footer">
-          <div className="sidebar-footer-title">
-            {isPipeline ? "Live totals" : "Local workspace"}
-          </div>
-          <div className="sidebar-footer-text">
-            {isPipeline
-              ? "Moving a deal updates its close probability and recalculates open pipeline instantly."
-              : "Changes save automatically to your local SQLite sales ledger."}
+          <button
+            type="button"
+            className="theme-toggle"
+            data-testid="theme-toggle"
+            aria-pressed={isDark}
+            aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
+            onClick={toggle}
+          >
+            <span className="theme-toggle-inner">
+              {isDark ? <Sun size={15} /> : <Moon size={15} />}
+              <span>{isDark ? "Light mode" : "Dark mode"}</span>
+            </span>
+          </button>
+
+          <div className="sidebar-footer-card">
+            <div className="sidebar-footer-title">
+              {isPipeline ? "Live totals" : "Local workspace"}
+            </div>
+            <div className="sidebar-footer-text">
+              {isPipeline
+                ? "Moving a deal updates its close probability and recalculates open pipeline instantly."
+                : "Changes save automatically to your local SQLite sales ledger."}
+            </div>
           </div>
         </div>
       </aside>

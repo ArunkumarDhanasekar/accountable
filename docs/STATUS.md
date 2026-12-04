@@ -8,7 +8,8 @@ The Accountable MVP Sales CRM is implemented and verified.
   - Business logic in `backend/services.py` for CRUD, stage default probabilities vs. manual overrides, auto `close_date` on `Won`/`Lost`, automatic `stage_change` timeline entries, transactional board `move` ordering, delete-impact counts & cascades/unlinks, Contact/Organization timeline roll-ups, and Dashboard KPIs/charts/follow-ups.
   - Sample data seeder (`backend/seed.py`) with automatic first-run seeding and `--reset` support.
 - **Frontend (`frontend/`):**
-  - Brand-aligned light-mode UI (`Instrument Sans`, `Instrument Serif`, `JetBrains Mono` bundled via `@fontsource/*`, `#F0F4F5` canvas, `#FFFFFF` rounded panels, Midnight/Sea Green/Marigold/Coral/Cerulean/Raspberry palette).
+  - Brand-aligned light mode (default) and dark mode (`#04232E` canvas, `#000000` panels, `#CDD8DB` Sea Mist ink) with centralized CSS custom property tokens, pre-paint `localStorage` persistence (`accountable-theme`), and a Moon/Sun toggle in `AppShell`.
+  - Bundled offline fonts (`Instrument Sans`, `Instrument Serif`, `JetBrains Mono` via `@fontsource/*`).
   - Dashboard (`/`), Organizations (`/organizations`, `/organizations/:id`), Contacts (`/contacts`, `/contacts/:id`), Deals (`/deals`, `/deals/:id`), and drag-and-drop Pipeline (`/pipeline`) powered by `@tanstack/react-query`, `@tanstack/react-table`, `recharts`, and `@dnd-kit`.
 - **Tests (`backend/tests/`, `frontend/src/test/`, `e2e/tests/`):**
   - 13 `pytest` backend unit & API integration tests.

@@ -1,3 +1,4 @@
+import path from 'node:path';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
 async function dragElementTo(page: Page, source: Locator, target: Locator) {
@@ -198,6 +199,90 @@ test.describe('Accountable CRM End-to-End', () => {
     await expect(delOrgDialog.getByText('1 linked deal(s) will be deleted')).toBeVisible();
     await delOrgDialog.getByRole('button', { name: 'Delete' }).click();
     await expect(page.getByRole('link', { name: 'Zephyr Robotics' })).toHaveCount(0);
+
+    expect(consoleErrors).toEqual([]);
+    expect(pageErrors).toEqual([]);
+  });
+
+  test('Dark mode toggle works across sections, persists on reload, and captures screenshots', async ({
+    page,
+  }) => {
+    const consoleErrors: string[] = [];
+    const pageErrors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') {
+        consoleErrors.push(msg.text());
+      }
+    });
+    page.on('pageerror', (err) => {
+      pageErrors.push(err.message);
+    });
+
+    const screenshotsDir = path.resolve(
+      process.cwd(),
+      '..',
+      'docs',
+      'changes',
+      'dark-mode',
+    );
+
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/');
+    await expect(page.getByRole('heading', { name: 'Sales Dashboard' })).toBeVisible();
+
+    // Light mode is default
+    await expect(page.locator('html')).not.toHaveAttribute('data-theme', 'dark');
+    await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(240, 244, 245)');
+    await page.screenshot({
+      path: path.join(screenshotsDir, 'dashboard-light.png'),
+      fullPage: true,
+    });
+
+    // Toggle to dark mode
+    const toggle = page.getByTestId('theme-toggle');
+    await expect(toggle).toContainText('Dark mode');
+    await toggle.click();
+
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    await expect(toggle).toContainText('Light mode');
+    await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(4, 35, 46)');
+    await expect(page.locator('.btn-mark-done').first()).toHaveCSS(
+      'background-color',
+      'rgb(0, 0, 0)',
+    );
+    await page.screenshot({
+      path: path.join(screenshotsDir, 'dashboard-dark.png'),
+      fullPage: true,
+    });
+
+    // Reload and verify dark mode is remembered
+    await page.reload();
+    await expect(page.getByRole('heading', { name: 'Sales Dashboard' })).toBeVisible();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    await expect(page.getByTestId('theme-toggle')).toContainText('Light mode');
+    await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(4, 35, 46)');
+
+    // Navigate to Pipeline in dark mode
+    await page.getByRole('link', { name: 'Pipeline' }).click();
+    await expect(page.getByRole('heading', { name: 'Pipeline' })).toBeVisible();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    await page.screenshot({
+      path: path.join(screenshotsDir, 'pipeline-dark.png'),
+      fullPage: true,
+    });
+
+    // Toggle back to light mode on Pipeline
+    await page.getByTestId('theme-toggle').click();
+    await expect(page.locator('html')).not.toHaveAttribute('data-theme', 'dark');
+    await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(240, 244, 245)');
+    await expect(page.locator('.pipeline-column').first()).toHaveCSS(
+      'background-color',
+      'rgb(246, 249, 250)',
+    );
+    await page.screenshot({
+      path: path.join(screenshotsDir, 'pipeline-light.png'),
+      fullPage: true,
+    });
 
     expect(consoleErrors).toEqual([]);
     expect(pageErrors).toEqual([]);

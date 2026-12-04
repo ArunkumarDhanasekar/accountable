@@ -24,27 +24,42 @@ export const STAGE_META: Record<
   DealStage,
   { probability: number; bg: string; fg: string; accent: string }
 > = {
-  New: { probability: 10, bg: "#E8EFF1", fg: "#073B4C", accent: "#5B7782" },
+  New: {
+    probability: 10,
+    bg: "var(--slate-tint)",
+    fg: "var(--ink)",
+    accent: "var(--slate)",
+  },
   Qualified: {
     probability: 25,
-    bg: "#E5F4F9",
-    fg: "#118AB2",
-    accent: "#118AB2",
+    bg: "var(--cerulean-tint)",
+    fg: "var(--cerulean-ink)",
+    accent: "var(--cerulean)",
   },
   Proposal: {
     probability: 50,
-    bg: "#FFF6E0",
-    fg: "#9A6B00",
-    accent: "#FFC145",
+    bg: "var(--marigold-tint)",
+    fg: "var(--marigold-dark)",
+    accent: "var(--marigold)",
   },
   Negotiation: {
     probability: 75,
-    bg: "#FDECE6",
-    fg: "#B54624",
-    accent: "#F78C6B",
+    bg: "var(--coral-tint)",
+    fg: "var(--coral-dark)",
+    accent: "var(--coral)",
   },
-  Won: { probability: 100, bg: "#E6FBF5", fg: "#048A67", accent: "#06D6A0" },
-  Lost: { probability: 0, bg: "#FDE9EE", fg: "#EF476F", accent: "#EF476F" },
+  Won: {
+    probability: 100,
+    bg: "var(--sea-green-tint)",
+    fg: "var(--sea-green-dark)",
+    accent: "var(--sea-green)",
+  },
+  Lost: {
+    probability: 0,
+    bg: "var(--raspberry-tint)",
+    fg: "var(--raspberry-ink)",
+    accent: "var(--raspberry)",
+  },
 };
 
 export function formatUsd(amount: number): string {

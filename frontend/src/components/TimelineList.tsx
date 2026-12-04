@@ -13,19 +13,36 @@ import { formatDateTimeLabel, formatFollowUpDue } from "../lib/format";
 import { EmptyState } from "./EmptyState";
 
 function activityTypeLabel(type: ActivityItem["type"]) {
-  if (type === "call")
-    return { label: "Call", icon: Phone, bg: "#E5F4F9", fg: "#118AB2" };
-  if (type === "email")
-    return { label: "Email", icon: Mail, bg: "#FFF6E0", fg: "#9A6B00" };
+  if (type === "call") {
+    return {
+      label: "Call",
+      icon: Phone,
+      bg: "var(--cerulean-tint)",
+      fg: "var(--cerulean-ink)",
+    };
+  }
+  if (type === "email") {
+    return {
+      label: "Email",
+      icon: Mail,
+      bg: "var(--marigold-tint)",
+      fg: "var(--marigold-dark)",
+    };
+  }
   if (type === "stage_change") {
     return {
       label: "Stage change",
       icon: Repeat,
-      bg: "#E8EFF1",
-      fg: "#073B4C",
+      bg: "var(--slate-tint)",
+      fg: "var(--ink)",
     };
   }
-  return { label: "Note", icon: NotebookPen, bg: "#E6FBF5", fg: "#048A67" };
+  return {
+    label: "Note",
+    icon: NotebookPen,
+    bg: "var(--sea-green-tint)",
+    fg: "var(--sea-green-dark)",
+  };
 }
 
 function TimelineFollowUp({
