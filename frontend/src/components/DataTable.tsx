@@ -38,6 +38,8 @@ export function DataTable<T>({
   const memoData = useMemo(() => data, [data]);
   const memoColumns = useMemo(() => columns, [columns]);
 
+  // TanStack Table's useReactTable returns non-memoizable functions; table is only used locally here.
+  // eslint-disable-next-line react-hooks/incompatible-library
   const table = useReactTable({
     data: memoData,
     columns: memoColumns,
