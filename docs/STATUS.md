@@ -1,4 +1,4 @@
-The Accountable MVP Sales CRM is implemented and verified.
+The Accountable Sales CRM is implemented and verified.
 
 ## What Was Built
 
@@ -13,8 +13,8 @@ The Accountable MVP Sales CRM is implemented and verified.
   - Dashboard (`/`), Organizations (`/organizations`, `/organizations/:id`), Contacts (`/contacts`, `/contacts/:id`), Deals (`/deals`, `/deals/:id`), and drag-and-drop Pipeline (`/pipeline`) powered by `@tanstack/react-query`, `@tanstack/react-table`, `recharts`, and `@dnd-kit`.
 - **Tests (`backend/tests/`, `frontend/src/test/`, `e2e/tests/`):**
   - 13 `pytest` backend unit & API integration tests.
-  - 10 `vitest` frontend helper & component tests.
-  - Playwright Chrome E2E suite covering Dashboard, CRUD, persistence across reload, Pipeline drag-and-drop, Activity roll-ups, and zero console/page errors.
+  - 75 `vitest` frontend helper & component tests across 8 files.
+  - Playwright Chrome E2E suite covering Dashboard, CRUD, persistence across reload, Pipeline drag-and-drop, Activity roll-ups, dark mode toggle & reload persistence, and zero console/page errors.
 
 ## How to Run
 
@@ -39,7 +39,7 @@ The Accountable MVP Sales CRM is implemented and verified.
 
 ## Automated Quality & Security Checks
 
-- **Frontend:** Prettier, ESLint (`@eslint/js`, `typescript-eslint`, `eslint-plugin-react-hooks`, `eslint-plugin-jsx-a11y`, `complexity` <= 15), `tsc --noEmit`, and Vitest with `@vitest/coverage-v8` (>= 80% thresholds; 72 tests across 7 files).
+- **Frontend:** Prettier, ESLint (`@eslint/js`, `typescript-eslint`, `eslint-plugin-react-hooks`, `eslint-plugin-jsx-a11y`, `complexity` <= 15), `tsc --noEmit`, and Vitest with `@vitest/coverage-v8` (>= 80% thresholds; 75 tests across 8 files).
 - **Backend:** `ruff format`, `ruff check` (including `C901` max complexity 15), `ty check`, and `pytest` with `pytest-cov` (`--cov-fail-under=80`).
 - **Repo:** `gitleaks detect --no-git --redact` with `.gitleaks.toml` allowing the git-ignored `.env`.
 - **Hooks:**
@@ -48,22 +48,3 @@ The Accountable MVP Sales CRM is implemented and verified.
     - `check-quick-on-stop` (`Stop` -> `.agents/hooks/stop_check.py`): runs `npm run check:quick` at the end of a turn and returns failures to the agent once (`continuationActive` guard prevents infinite loops).
     - `block-env-edit` (`PreToolUse` -> `.agents/hooks/block_env_edit.py`): blocks `write_file`, `edit_file`, and shell writes targeting `.env`.
 - **CI:** `.github/workflows/ci.yml` runs on every `push` to any branch with a `check` job that installs `gitleaks` and scans the repo first, sets up Node 24 and latest `uv` (via `astral-sh/setup-uv@v10.4.2`), runs `npm run check` using the runner's pre-installed Google Chrome, and uploads `e2e/playwright-report/` on failure.
-
-## Review Findings (`mvp` vs `main`)
-
-All Important issues and Nits discovered during the `docs/REVIEW.md` review have been fixed and verified with `npm test`:
-
-- **Important:**
-  1. Intra-column downward drag-and-drop off-by-one in `PipelinePage.tsx`.
-  2. `delete_organization` `IntegrityError` (HTTP 500) when an external deal references a contact in the deleted organization.
-  3. Silent 422 validation error drops in `OrganizationModal`, `ContactModal`, `DealModal`, and `ActivityModal` for fields without inline error elements.
-  4. Activity deletion in detail pages executes without confirmation.
-  5. Unhandled query/mutation errors in `DashboardPage` (stuck loading state on error), `openDelete`/`openDeleteOrg` handlers, and `DealDetailPage` quick stage change.
-  6. Dashboard Sales Pipeline Funnel mislabels `Won` as `Won 12m` and omits `default_probability` and `expected_value_usd`.
-  7. Missing `spec.md` UI details: Dashboard `Mark done` confirmation/undo feedback, Dashboard Recent Activity type badges and Organization links, Organization Detail `Phone` (Contacts) and `Probability` (Deals) columns, and contact name on closed Pipeline cards.
-- **Nits:**
-  1. Timezone-aware `occurred_at` timestamps stripped `tzinfo` without local conversion.
-  2. `value_usd` lacked an upper bound for 64-bit SQLite integers.
-  3. `POST /api/deals` did not accept optional `target_position`.
-  4. `GET /api/deals` 422 error omitted `"field_errors"` key.
-  5. `e2e/tests/crm.spec.ts` used UTC date instead of local calendar date.

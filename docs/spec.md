@@ -101,7 +101,7 @@ Charts (`recharts`), dialogs/modals, and inline validation/feedback messages fol
   4. `/deals` — **Deals** (detail: `/deals/:id`)
   5. `/pipeline` — **Pipeline**
 - The active route is clearly highlighted. Entity links in tables, pipeline cards, timelines, and dashboard panels navigate directly to the corresponding detail view.
-- A compact icon+label theme toggle button (Moon/Sun) sits on the right side of the top navigation bar in `AppShell`, visible on every page across every section. Clicking it switches between Light mode (default) and Dark mode and persists the choice in `localStorage`.
+- A compact icon+label theme toggle button (Moon/Sun) sits in the left sidebar footer of `AppShell`, visible on every page across every section. Clicking it switches between Light mode (default) and Dark mode and persists the choice in `localStorage`.
 
 ---
 
